@@ -1,0 +1,1735 @@
+====== 3. Proveedores ======
+
+===== De qué va la aplicación =====
+
+Maderas del Turia vende materiales a las fábricas de muebles: tableros, herrajes, barnices, tornillería… A diferencia de la tienda y de la fábrica, **tiene stock real**: solo vende lo que tiene en el almacén, y cada pedido confirmado sale de sus existencias. Por eso la fábrica necesita saber antes de pedir si hay material, y el proveedor necesita saber en todo momento cuánto le queda.
+
+Cada material se vende en su unidad: los tableros por unidades, la chapa por m², el barniz por kg. Cada material es uno solo, con su precio y su propio stock: el tablero de pino de 244 × 122 cm y el de haya de la misma medida son dos materiales distintos. La fábrica elige el material y la cantidad antes de pedir.
+
+El proveedor también lleva sus cuentas: las facturas que emite a las fábricas, las que le llegan de otras empresas, el IVA que tiene que pagar a Hacienda y el dinero que debería tener en el banco.
+
+Los materiales los lleva a la fábrica una empresa de transporte, Transportes Levante, que contrata el proveedor y los recoge en el almacén de Maderas del Turia, en C/ de la Fusta 8, 46930 Quart de Poblet (Valencia/València). La aplicación no gestiona el transporte: lo contrata, cobra a la fábrica los gastos de envío en su factura y sabe cuándo lo recoge el transportista y cuándo llega a la fábrica.
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-relaciones.png?966|}}
+
+  * **Fábrica**
+    * **catálogo, pedidos y cancelaciones**: la fábrica consulta el catálogo con su precio y su stock, hace sus pedidos y cancela los que aún no ha pagado.
+    * **estado y facturas**: el proveedor avisa a la fábrica de cómo va cada pedido y le manda su factura.
+  * **Transporte**
+    * **pedidos**: el proveedor contrata el envío de cada pedido hasta la fábrica.
+    * **estado y facturas**: el transporte avisa al proveedor de cómo va el envío y le manda su factura.
+  * **Banco del proveedor**
+    * **pagos al transporte**: el proveedor le ordena las transferencias con las que paga los envíos al transporte.
+    * **transferencias recibidas**: el banco avisa al proveedor de las transferencias con las que le paga la fábrica.
+
+===== Usuarios =====
+
+  * **Cliente**: una fábrica de muebles, que es una empresa. Puede mirar el catálogo sin registrarse, pero para hacer pedidos tiene que registrarse con su nombre, su CIF, su dirección y su IBAN, y entrar.
+  * **Trabajador**: un empleado de Maderas del Turia. Prepara el catálogo, lleva el almacén, lleva cada pedido desde que la fábrica lo hace hasta que se le entrega y lleva las cuentas del proveedor.
+
+===== Entidades de negocio =====
+
+  * **Cliente**: una fábrica de muebles, con su nombre, su CIF, su dirección (dirección, código postal y municipio; es la de entrega por defecto), su IBAN y su contraseña y, si usa la API del proveedor, su API key, con su fecha de creación. Entra con su CIF y su contraseña.
+  * **Material**: lo que se vende, como el «Tablero de haya 244 × 122 cm». Tiene un código (''MT-PROD-0012'': las siglas de la empresa, ''PROD'' y un contador), un nombre, un precio, una unidad de venta (unidades, m², kg), fotos, una descripción, sus categorías y su bulto: cuánto de su unidad va en un bulto y el peso y las medidas de ese bulto, que hacen falta para pedir el transporte.
+  * **Stock**: las existencias de cada material en el almacén, en su unidad.
+  * **Entrada de material**: cada vez que llega material al almacén y el stock sube, con su fecha, el material y la cantidad.
+  * **Categoría**: agrupa materiales para navegar por el catálogo (//Tableros//, //Herrajes//…). Un material puede estar en varias.
+  * **Carrito**: los materiales que la fábrica va a pedir, cada uno con su cantidad.
+  * **Pedido**: la compra que hace una fábrica, con su número (''MT-PED-2026-0153'': las siglas de la empresa, ''PED'', el año y un contador, para que no se repita entre empresas), su fecha, la dirección de entrega (dirección, código postal y municipio), sus líneas (material, cantidad y precio), los gastos de envío, el total, si se paga en uno o dos plazos y su estado. Es la entidad central: casi todo lo que pasa en el proveedor le pasa a un pedido.
+  * **Pago**: la transferencia con la que la fábrica paga el pedido, con su fecha y su importe. Hay uno, o dos si lo paga en dos plazos.
+  * **Compra**: el transporte que el proveedor compra para llevar un pedido a la fábrica, con su número (''MT-COM-2026-0024''), su número de pedido en el transporte, su fecha, su total, el estado de ese pedido y sus pagos, cada uno con su fecha y su importe. Tiene una o varias expediciones, cada una con su número de seguimiento, su subestado (el tramo en que va, que da el transporte) y sus bultos, por líneas, cada una con su descripción, su cantidad y el peso y las medidas de un bulto: los bultos iguales van en una sola línea, y todos llevan el número de seguimiento de su expedición.
+  * **Factura y albarán**: los documentos del pedido. La factura, con su número (''MT-F-2026-0153'', como el del pedido con ''F'' en lugar de ''PED''), su fecha, sus líneas numeradas (una por material y otra por los gastos de envío) y lo pagado, justifica la venta; el albarán, con su número (''MT-ALB-2026-0153''), su fecha y lo que se envía, sin precios, va con la mercancía.
+  * **Factura recibida**: la que le llega al proveedor de otra empresa: del transporte por los envíos o de empresas de fuera del proyecto, como el aserradero. Tiene la empresa que la emite, su número, su fecha, la base imponible, el IVA, el total y sus pagos, cada uno con su fecha y su importe.
+  * **Trabajador**: un empleado del proveedor, con su nombre, su email, su contraseña y su fecha de alta. Entra en el panel con su email.
+  * **Comunidad autónoma**: su código del INE y su nombre. Tiene sus provincias.
+  * **Provincia**: su código del INE, su nombre y su comunidad autónoma. Tiene sus municipios.
+  * **Municipio**: su código del INE y su nombre, de una provincia. Cada dirección (la de la fábrica, la de entrega del pedido y la del almacén) es la calle y el número, el código postal y un municipio de esta tabla; las tres tablas son las de [[clase:daw:daw-proyecto:aplicaciones:provincias-municipios|comunidades, provincias y municipios]].
+
+==== Diagrama entidad-relación ====
+
+Las tablas de la base de datos en notación UML, con los campos como se llaman en Java. Las relaciones son las líneas, con su multiplicidad, y cada tabla lleva además como campo la clave ajena de la tabla con la que se relaciona (''materialId'' en la línea del pedido), para que se vea sin seguir las líneas; la tabla que une un muchos a muchos lleva las claves de las dos tablas que une. Para que se lean, van en cinco diagramas, cada uno con sus tablas y las que se relacionan con ellas, así que alguna tabla sale en más de uno.
+
+**Carrito**: el carrito de la fábrica y sus líneas, con los materiales que lleva.
+
+<uml>
+hide circle
+hide methods
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+class Cliente {
+  id : Long
+  nombre : String
+  cif : String
+  direccion : String
+  codigoPostal : String
+  iban : String
+  contrasena : String
+  apiKey : String
+  fechaApiKey : LocalDateTime
+  municipioCodigo : String
+}
+
+class Carrito {
+  id : Long
+  clienteId : Long
+}
+
+class LineaCarrito {
+  carritoId : Long
+  materialId : Long
+  cantidad : int
+}
+
+class Material {
+  id : Long
+  codigo : String
+  nombre : String
+  descripcion : String
+  precio : BigDecimal
+  unidad : String
+  cantidadPorBulto : int
+  pesoKg : BigDecimal
+  largo : int
+  ancho : int
+  alto : int
+  stock : int
+  retirado : boolean
+}
+
+Cliente "1" -- "0..1" Carrito
+Carrito "1" -- "*" LineaCarrito
+LineaCarrito "*" -- "1" Material
+</uml>
+
+**Pedidos**: el pedido de la fábrica con sus líneas, sus pagos y la compra al transporte que sale de él. La factura y el albarán no tienen tabla: el pedido guarda su número y su fecha, y cada línea su número de línea y su IVA; los gastos de envío son la última línea de la factura.
+
+<uml>
+hide circle
+hide methods
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+class Cliente {
+  id : Long
+  nombre : String
+  cif : String
+  direccion : String
+  codigoPostal : String
+  iban : String
+  contrasena : String
+  apiKey : String
+  fechaApiKey : LocalDateTime
+  municipioCodigo : String
+}
+
+class Pedido {
+  id : Long
+  numero : String
+  fecha : LocalDateTime
+  direccionEntrega : String
+  codigoPostalEntrega : String
+  plazos : int
+  gastosEnvio : BigDecimal
+  estado : EstadoPedido
+  numeroFactura : String
+  fechaFactura : LocalDate
+  numeroAlbaran : String
+  fechaAlbaran : LocalDate
+  clienteId : Long
+  municipioEntregaCodigo : String
+}
+
+class LineaPedido {
+  id : Long
+  numeroLinea : int
+  cantidad : int
+  precio : BigDecimal
+  tipoIva : BigDecimal
+  pedidoId : Long
+  materialId : Long
+}
+
+class Material {
+  id : Long
+  codigo : String
+  nombre : String
+  descripcion : String
+  precio : BigDecimal
+  unidad : String
+  cantidadPorBulto : int
+  pesoKg : BigDecimal
+  largo : int
+  ancho : int
+  alto : int
+  stock : int
+  retirado : boolean
+}
+
+class Pago {
+  id : Long
+  fecha : LocalDateTime
+  importe : BigDecimal
+  pedidoId : Long
+}
+
+class Compra {
+  id : Long
+  numero : String
+  cifVendedor : String
+  pedidoVendedor : String
+  fecha : LocalDate
+  plazos : int
+  total : BigDecimal
+  estado : EstadoCompra
+  pedidoId : Long
+}
+
+enum EstadoPedido <<enumeration>> {
+  PENDIENTE_DE_PAGO
+  RECIBIDO
+  PENDIENTE_DEL_SEGUNDO_PAGO
+  PREPARADO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+Cliente "1" -- "*" Pedido
+Pedido "1" -- "1..*" LineaPedido
+LineaPedido "*" -- "1" Material
+Pedido "1" -- "0..2" Pago
+Pedido "1" -- "0..1" Compra
+Pedido ..> EstadoPedido
+</uml>
+
+**Compras al transporte**: la compra al transporte con sus expediciones y sus bultos, sus pagos y su factura recibida con sus pagos, y el pedido del que sale.
+
+<uml>
+hide circle
+hide methods
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+class Pedido {
+  id : Long
+  numero : String
+  fecha : LocalDateTime
+  direccionEntrega : String
+  codigoPostalEntrega : String
+  plazos : int
+  gastosEnvio : BigDecimal
+  estado : EstadoPedido
+  numeroFactura : String
+  fechaFactura : LocalDate
+  numeroAlbaran : String
+  fechaAlbaran : LocalDate
+  clienteId : Long
+  municipioEntregaCodigo : String
+}
+
+class Compra {
+  id : Long
+  numero : String
+  cifVendedor : String
+  pedidoVendedor : String
+  fecha : LocalDate
+  plazos : int
+  total : BigDecimal
+  estado : EstadoCompra
+  pedidoId : Long
+}
+
+class Expedicion {
+  id : Long
+  numeroSeguimiento : String
+  subestado : String
+  compraId : Long
+}
+
+class Bulto {
+  id : Long
+  descripcion : String
+  cantidad : int
+  pesoKg : BigDecimal
+  largo : int
+  ancho : int
+  alto : int
+  expedicionId : Long
+}
+
+class PagoCompra {
+  id : Long
+  fecha : LocalDate
+  importe : BigDecimal
+  compraId : Long
+}
+
+class FacturaRecibida {
+  id : Long
+  empresa : String
+  numero : String
+  fecha : LocalDate
+  baseImponible : BigDecimal
+  iva : BigDecimal
+  total : BigDecimal
+  compraId : Long
+}
+
+class PagoFactura {
+  id : Long
+  fecha : LocalDate
+  importe : BigDecimal
+  facturaRecibidaId : Long
+}
+
+enum EstadoCompra <<enumeration>> {
+  PENDIENTE_DE_PAGO
+  RECIBIDO
+  PENDIENTE_DEL_SEGUNDO_PAGO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+Pedido "1" -- "0..1" Compra
+Compra "1" -- "1..*" Expedicion
+Expedicion "1" -- "1..*" Bulto
+Compra "1" -- "0..2" PagoCompra
+Compra "0..1" -- "0..1" FacturaRecibida
+FacturaRecibida "1" -- "*" PagoFactura
+Compra ..> EstadoCompra
+</uml>
+
+**Catálogo, almacén y trabajadores**: los materiales con sus fotos, sus categorías y sus entradas al almacén, los trabajadores y la configuración (los gastos de envío y la dirección del almacén).
+
+<uml>
+hide circle
+hide methods
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+class Material {
+  id : Long
+  codigo : String
+  nombre : String
+  descripcion : String
+  precio : BigDecimal
+  unidad : String
+  cantidadPorBulto : int
+  pesoKg : BigDecimal
+  largo : int
+  ancho : int
+  alto : int
+  stock : int
+  retirado : boolean
+}
+
+class Foto {
+  id : Long
+  fichero : String
+  materialId : Long
+}
+
+class Categoria {
+  id : Long
+  nombre : String
+}
+
+class CategoriaMaterial {
+  materialId : Long
+  categoriaId : Long
+}
+
+class EntradaMaterial {
+  id : Long
+  fecha : LocalDate
+  cantidad : int
+  materialId : Long
+}
+
+class Trabajador {
+  id : Long
+  nombre : String
+  email : String
+  contrasena : String
+  fechaAlta : LocalDate
+}
+
+class Configuracion {
+  gastosEnvio : BigDecimal
+  direccionAlmacen : String
+  codigoPostalAlmacen : String
+  municipioAlmacenCodigo : String
+}
+
+Material "1" -- "*" Foto
+Material "*" -- "*" Categoria
+(Material, Categoria) .. CategoriaMaterial
+Material "1" -- "*" EntradaMaterial
+</uml>
+
+**Direcciones**: las comunidades, las provincias y los municipios del INE ([[clase:daw:daw-proyecto:aplicaciones:provincias-municipios|comunidades, provincias y municipios]]), y las tablas que tienen una dirección, unidas a su municipio: la fábrica, la entrega del pedido y el almacén, en la configuración.
+
+<uml>
+hide circle
+hide methods
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+class ComunidadAutonoma {
+  codigo : String
+  nombre : String
+}
+
+class Provincia {
+  codigo : String
+  nombre : String
+  comunidadAutonomaCodigo : String
+}
+
+class Municipio {
+  codigo : String
+  nombre : String
+  provinciaCodigo : String
+}
+
+class Cliente {
+  id : Long
+  nombre : String
+  cif : String
+  direccion : String
+  codigoPostal : String
+  iban : String
+  contrasena : String
+  apiKey : String
+  fechaApiKey : LocalDateTime
+  municipioCodigo : String
+}
+
+class Pedido {
+  id : Long
+  numero : String
+  fecha : LocalDateTime
+  direccionEntrega : String
+  codigoPostalEntrega : String
+  plazos : int
+  gastosEnvio : BigDecimal
+  estado : EstadoPedido
+  numeroFactura : String
+  fechaFactura : LocalDate
+  numeroAlbaran : String
+  fechaAlbaran : LocalDate
+  clienteId : Long
+  municipioEntregaCodigo : String
+}
+
+class Configuracion {
+  gastosEnvio : BigDecimal
+  direccionAlmacen : String
+  codigoPostalAlmacen : String
+  municipioAlmacenCodigo : String
+}
+
+ComunidadAutonoma "1" -- "*" Provincia
+Provincia "1" -- "*" Municipio
+Cliente "*" -- "1" Municipio
+Pedido "*" -- "1" Municipio : entrega
+Configuracion "*" -- "1" Municipio : almacén
+</uml>
+
+===== Ciclo de vida del pedido =====
+
+<uml>
+hide empty description
+[*] --> PendienteDePago
+PendienteDePago --> Recibido
+Recibido --> PendienteDelSegundoPago
+Recibido --> Preparado
+PendienteDelSegundoPago --> Preparado
+Preparado --> Enviado
+Enviado --> Entregado
+Entregado --> [*]
+PendienteDePago --> Cancelado
+Cancelado --> [*]
+</uml>
+
+  * **Pendiente de pago**: la fábrica ha hecho el pedido, pero su primer pago todavía no ha llegado. Hasta que llega, el pedido no está confirmado, no tiene factura y el stock no se descuenta.
+  * **Recibido**: ha llegado el primer pago, de todo el pedido o del 50 %: el pedido se confirma, se emite la factura y se descuenta el stock.
+  * **Pendiente del segundo pago**: el pedido está embalado, pero la fábrica, que paga en dos plazos, aún no ha pagado el segundo. No se envía hasta que lo paga.
+  * **Preparado**: el pedido está embalado y pagado entero, y espera a que lo recoja el transportista.
+  * **Enviado**: el transportista ha recogido el pedido y se emite el albarán.
+  * **Entregado**: el pedido está en la fábrica. Es el final del pedido.
+  * **Cancelado**: la fábrica o un trabajador ha cancelado el pedido antes de que llegara el primer pago. Como no estaba confirmado, no tiene factura ni se ha descontado el stock.
+
+===== Cliente =====
+
+==== Procesos de negocio ====
+
+Cada proceso va con la entidad a la que pertenece y, tras la entidad, lo que el cliente puede hacer con ella.
+
+  * **Cliente**: //crear, ver, modificar//
+    * **Registrarse y entrar**: la fábrica crea su cuenta con su nombre, su CIF, su dirección (dirección, código postal, provincia y municipio), su IBAN y una contraseña, y entra con su CIF para hacer pedidos y ver los suyos.
+    * **Ver sus datos y cambiarlos**: en «Mis datos» ve su nombre, su CIF, su dirección y su IBAN, y cambia su nombre, su dirección (dirección, código postal, provincia y municipio), su IBAN y su contraseña. El CIF no se cambia: con él se forman las colas de sus mensajes.
+  * **Material, stock y categoría**: //ver//
+    * **Buscar un material**: sin necesidad de entrar, navega por el menú de categorías o busca por nombre y filtra por precio, ve si hay stock y abre el detalle del material, con sus fotos, su descripción, su precio y cuánto hay.
+  * **Carrito**: //crear, ver, modificar, borrar//
+    * **Añadir al carrito**: en el detalle del material elige la cantidad y lo añade al carrito. Para eso tiene que haber entrado.
+    * **Revisar el carrito**: ve sus líneas, con el precio de cada una y el total, y en el detalle de cada línea cambia su cantidad o la quita.
+  * **Pedido**: //crear, ver, borrar//
+    * **Hacer un pedido**: desde el carrito tramita el pedido, da la dirección de entrega (dirección, código postal, provincia y municipio: sale la de la fábrica y se puede cambiar para ese pedido), ve los gastos de envío, elige si paga de una vez o en dos plazos y hace el pedido, que queda //Pendiente de pago//, y el carrito se vacía.
+    * **Consultar sus pedidos**: ve sus pedidos con su estado, su total y lo pagado y, en el detalle de cada uno, sus líneas, sus pagos y lo que falta por pagar. No modifica un pedido: su estado lo cambia el proveedor.
+    * **Cancelar un pedido sin pagar**: lo cancela desde su detalle mientras sigue //Pendiente de pago//, después de confirmarlo.
+    * **Pedir desde su aplicación**: con su API key, la aplicación de la fábrica consulta el catálogo con el stock, hace pedidos y los cancela mientras siguen sin pagar. Cada cambio de estado y la factura le llegan en un mensaje.
+  * **Pago**: //ver//
+    * **Pagar el pedido**: hace una transferencia desde su banco a la cuenta de Maderas del Turia en Banco Mislata, con el número de pedido en el concepto, por todo el importe, o dos, si lo paga en dos plazos: el primero al hacer el pedido y el segundo cuando quiera; cuando el pedido está //Pendiente del segundo pago//, es lo primero que ve, porque no se le envía hasta que paga. Los pagos que han llegado los ve en el detalle del pedido: los apunta el proveedor.
+  * **Factura y albarán**: //ver//
+    * **Descargar los documentos del pedido**: desde el detalle del pedido descarga en PDF la factura, en cuanto el pedido está confirmado, y el albarán, en cuanto se envía.
+
+==== Reglas de negocio ====
+
+  * **Precio de un material**: cada material tiene su precio por unidad de venta: el tablero de haya de 244 × 122 cm cuesta 76,00 € el tablero, y el de pino de la misma medida, 64,00 €.
+  * **IVA incluido**: todos los precios llevan ya el IVA del 21 %.
+  * **Hay que tener stock**: el stock es de cada material: hay 40 tableros de pino de 244 × 122 cm y 15 de haya de la misma medida. El catálogo muestra si hay stock, la ficha dice cuánto hay y **no se puede pedir más de lo que hay**. El stock se descuenta al confirmar el pedido, cuando llega el primer pago.
+  * **Líneas del carrito**: una línea por material, con su cantidad: si se añade un material que ya está en el carrito, la cantidad se suma a su línea.
+  * **El pedido no cambia**: el pedido guarda los precios del momento en que se hizo, aunque luego cambien en el catálogo.
+  * **Cómo se paga**: por transferencia a la cuenta de Maderas del Turia, con el **número de pedido** en el concepto (la factura aún no existe). Se da por pagado cuando llega el mensaje del banco o, sin integración, cuando un trabajador comprueba que la transferencia ha llegado, y el pedido se confirma cuando llega el primer pago.
+  * **En cuántos plazos**: de una vez o en dos plazos del 50 %, el primero al hacer el pedido y el segundo cuando quiera la fábrica. No se hace nada con el pedido hasta que está pagado al menos el 50 %, y **no se envía hasta que está pagado entero**: un pedido de 1.325,00 € en dos plazos no se prepara hasta que llega el primero, de 662,50 €, ni sale hacia la fábrica hasta que llega el segundo.
+  * **Cancelar**: la fábrica puede cancelar un pedido mientras está //Pendiente de pago//: aún no está confirmado ni tiene factura, así que no hay nada que devolver ni penalización. En cuanto llega el primer pago, el pedido ya no se cancela: se sirve.
+  * **Factura**: se emite al confirmar el pedido, cuando llega el primer pago, por todo su importe, e indica lo que ya se ha pagado. Tiene líneas, cada una con su número de línea: una por material y la última, «Gastos de envío». Lleva **IVA del 21 %**, con la base imponible, la cuota de IVA y el total desglosados por línea y en total: una factura de 1.325,00 € tiene una base de 1.095,04 € y un IVA de 229,96 €. El IVA queda guardado en la factura, aunque luego cambie el tipo.
+  * **Gastos de envío**: el proveedor contrata el transporte y se lo cobra a la fábrica como una línea más de su factura. Con integración, el importe se pide al transporte con ''POST /api/calculos'' ([[clase:daw:daw-proyecto:aplicaciones:transporte#rutas_y_colas|rutas y colas del transporte]]) con el municipio del almacén, el de la dirección de entrega y los bultos del pedido, sacados del bulto de cada material (escenario 1 de [[#integraciones|Integraciones]]); sin ella, es un precio fijo que el trabajador pone en el panel. El carrito lo enseña al hacer el pedido. Si al final el transporte cobra otra cosa, la factura no se corrige.
+  * **Bulto de un material**: cada material dice cuánto de su unidad va en un bulto, y el peso en kg y las medidas en cm (largo, ancho y alto) de ese bulto: el tablero de haya 244 × 122 cm va de uno en uno, 40 kg y 244 × 122 × 2 cm; la bisagra de cazoleta, en cajas de 100, 8 kg y 40 × 30 × 20 cm; el barniz al agua mate, en latas de 5 kg, 5,5 kg y 20 × 20 × 25 cm. Cada línea del pedido es una línea de bultos, con tantos bultos como su cantidad entre lo que lleva un bulto, redondeando hacia arriba (200 bisagras, 2 cajas; 12 kg de barniz, 3 latas): con ellos se piden los gastos de envío y se contrata el transporte.
+  * **Albarán**: va con la mercancía, así que se emite al enviar el pedido, cuando lo recoge el transportista.
+  * **Direcciones**: la de la fábrica y la de entrega de cada pedido se dan con dirección, código postal, provincia y municipio. El municipio se elige después de la provincia, en un desplegable con solo los de esa provincia, de las tablas del INE ([[clase:daw:daw-proyecto:aplicaciones:provincias-municipios|comunidades, provincias y municipios]]), y se enseñan como «C/ del Mueble 12, 30510 Yecla (Murcia)».
+  * **Sin baja de clientes**: una fábrica no se da de baja, porque tiene pedidos y facturas, y los trabajadores no dan de alta, cambian ni dan de baja fábricas.
+
+===== Trabajador =====
+
+==== Procesos de negocio ====
+
+Cada proceso va con la entidad a la que pertenece y, tras la entidad, lo que el trabajador puede hacer con ella.
+
+  * **Cliente**: //ver, modificar//
+    * **Consultar las fábricas**: busca una fábrica por su nombre o su CIF y, en su detalle, ve sus datos y sus pedidos.
+    * **Dar la API key a una fábrica**: desde el detalle de la fábrica crea la clave con la que su aplicación usará la API del proveedor, y se la da. Si la vuelve a crear, la nueva sustituye a la anterior.
+  * **Material**: //crear, ver, modificar, borrar//
+    * **Llevar los materiales**: da de alta cada material con su nombre, su precio, su unidad de venta, sus fotos, su descripción, sus categorías y su bulto, que empieza sin stock, lo cambia y retira los que ya no vende, que dejan de salir en el catálogo para siempre. Los pedidos ya hechos no cambian.
+  * **Stock**: //ver//
+    * **Consultar el almacén**: ve cuánto queda de cada material. El stock no se cambia a mano: sube con las entradas de material y baja al confirmar un pedido.
+  * **Entrada de material**: //crear, ver//
+    * **Reponer el almacén**: da de alta cada entrada de material que llega al almacén, con su material y su cantidad, y el stock de ese material sube. En el almacén ve las entradas de cada material. Una entrada no se cambia ni se borra: el stock ya ha subido.
+  * **Categoría**: //crear, ver, modificar, borrar//
+    * **Llevar las categorías**: crea las categorías del catálogo, les cambia el nombre y borra las que sobran; sus materiales siguen en el catálogo.
+  * **Pedido**: //ver, modificar, borrar//
+    * **Consultar los pedidos**: ve los pedidos, filtrados por estado, y el detalle de cada uno, con sus líneas, sus pagos, su compra al transporte y sus documentos. Los pedidos los hacen las fábricas, desde la web o desde su aplicación.
+    * **Llevar los pedidos**: prepara cada pedido pagado al menos al 50 % y lo marca como preparado: pasa a //Preparado// o, si falta el segundo pago, a //Pendiente del segundo pago//, y pasa solo a //Preparado// cuando llega; después contrata el transporte, y el //Enviado// y el //Entregado// del pedido llegan con los de su compra.
+    * **Cancelar los pedidos sin pagar**: cancela un pedido que sigue //Pendiente de pago// porque el primer pago no llega.
+    * **Poner los gastos de envío**: sin integración, pone en el panel el precio fijo de los gastos de envío, que el carrito suma a cada pedido.
+  * **Pago**: //crear, ver//
+    * **Confirmar las transferencias**: con integración, cada transferencia de una fábrica a su cuenta de Banco Mislata llega en un mensaje del banco y queda apuntada como pago, con su fecha y su importe, en el pedido que dice su concepto; sin integración, el trabajador la apunta él cuando la ve en el banco. Un pago apuntado no se cambia ni se borra.
+  * **Compra**: //crear, ver, modificar, borrar//
+    * **Contratar el transporte**: con el pedido preparado, hace una compra al transporte con una o varias expediciones, cada una con sus bultos por líneas, cada línea con su descripción, su cantidad y el peso y las medidas de un bulto. Las líneas salen ya con las del pedido, cada una con los bultos de su material, y se cambian si hace falta. El transporte da a cada expedición su número de seguimiento.
+    * **Consultar las compras**: ve las compras al transporte con su estado y, en el detalle de cada una, el pedido que lleva, sus expediciones con su número de seguimiento y sus bultos con su cantidad, y sus pagos.
+    * **Pagar una compra**: la paga por transferencia desde su banco, con el número de pedido del transporte en el concepto, de una vez o en dos plazos, y apunta cada pago en la compra. Cuando llega la factura del transporte, esos pagos son los suyos.
+    * **Seguir las compras**: con integración, cada cambio de estado de la compra llega en un mensaje del transporte; sin ella, el trabajador lo marca a mano. Con el //Enviado// y el //Entregado// de la compra cambia también el pedido de la fábrica.
+    * **Cancelar una compra sin pagar**: la cancela en el transporte mientras sigue //Pendiente de pago// y pasa a //Cancelado//.
+  * **Factura y albarán**: //ver//
+    * **Consultar las facturas emitidas**: ve las facturas emitidas con lo pagado de cada una, y descarga en PDF cada factura y cada albarán. Se emiten solos, la factura al confirmar el pedido y el albarán al enviarlo, y no se cambian ni se borran.
+    * **Llevar las cuentas**: consulta el IVA que hay que pagar a Hacienda cada trimestre y el dinero que debería haber en el banco.
+  * **Factura recibida**: //crear, ver, modificar//
+    * **Registrar las facturas recibidas**: da de alta las que no llegan solas: las del transporte sin integración, a las que se les elige su compra, que les pasa sus pagos, y las de empresas de fuera del proyecto, como el aserradero. Una factura recibida no se borra ni se cambian sus datos: es un documento de otra empresa.
+    * **Consultar las facturas recibidas**: ve el listado, que puede filtrar por las pendientes de pago, y en el detalle de cada una sus pagos, lo pagado y lo que falta.
+    * **Pagar una factura recibida**: la paga por transferencia desde su banco y apunta cada pago, con su fecha y su importe. Los de una factura del transporte se apuntan en su compra.
+  * **Trabajador**: //crear, ver, modificar (solo los suyos), borrar//
+    * **Gestionar los trabajadores**: ve el listado de trabajadores, da de alta uno nuevo con su nombre, su email y su contraseña, y da de baja a los que ya no están, pero no a sí mismo.
+    * **Ver sus datos y cambiarlos**: en «Mis datos» cada trabajador ve y cambia su nombre, su email y su contraseña, pero no los de los demás.
+  * **Comunidad autónoma**: //crear, ver, modificar, borrar//
+    * **Llevar las comunidades autónomas**: ve el listado de comunidades, da de alta una con su código del INE y su nombre, le cambia el nombre y borra la que no tiene provincias.
+  * **Provincia**: //crear, ver, modificar, borrar//
+    * **Llevar las provincias**: ve el listado de provincias con su comunidad, da de alta una con su código del INE, su nombre y su comunidad, le cambia el nombre o la comunidad y borra la que no tiene municipios.
+  * **Municipio**: //crear, ver, modificar, borrar//
+    * **Llevar los municipios**: en el detalle de cada provincia ve sus municipios, da de alta uno con su código del INE y su nombre, le cambia el nombre y borra el que no usa ninguna dirección.
+
+==== Reglas de negocio ====
+
+  * **Los trabajadores no se registran**: a un trabajador lo da de alta otro trabajador. El primero, ''admin'' con contraseña ''admin'', ya existe al instalar la aplicación.
+  * **Cancelar un pedido**: un trabajador también puede cancelar un pedido //Pendiente de pago//, igual que la fábrica, cuando el primer pago no llega. Uno confirmado no lo cancela nadie.
+  * **Stock**: es de cada material. Sube con cada entrada de material, baja al confirmar un pedido (cuando llega su primer pago).
+  * **Compras al transporte**: cada expedición se recoge en el almacén, cuya dirección está en la configuración y se carga al instalar la aplicación, y se entrega en la dirección de entrega del pedido. La categoría del envío la deduce el transporte del peso y las medidas de los bultos, cada línea por su cantidad; el proveedor no la elige. Cada compra pasa por los estados del pedido en el transporte (//Pendiente de pago//, //Recibido//, //Pendiente del segundo pago//, //Enviado//, //Entregado// o //Cancelado//). Se paga por transferencia, con el número de pedido del transporte en el concepto, de una vez o en dos plazos del 50 %: el transporte no hace nada hasta que está pagada al menos la mitad, ni recoge nada hasta que está pagada entera.
+  * **Lo que hacen otras aplicaciones**: sin integración, el trabajador hace las compras en la web del transporte, como cualquier cliente, y marca a mano lo que haría el transporte (en qué estado está una compra) o el banco (que ha llegado una transferencia o que se ha pagado una factura).
+  * **Facturas recibidas**: se guarda la empresa que la emite, el número, la fecha, la base imponible, el IVA y el total, y sus pagos: una factura se puede pagar en varias transferencias (por ejemplo, los dos plazos del 50 %), cada una con su fecha y su importe, pero una transferencia paga una sola factura. Se ve lo pagado y lo que falta. El listado se puede filtrar por las pendientes de pago. Las de empresas de fuera del proyecto, como el aserradero, se dan de alta a mano; las del transporte llegan solas, en un mensaje, si se integra con él y, si no, también se dan de alta a mano.
+  * **IVA a pagar**: por trimestre, el IVA de las facturas emitidas menos el de las facturas recibidas: el IVA que se paga a otras empresas resta del que se paga a Hacienda.
+  * **Comunidades, provincias y municipios**: vienen cargados con los datos del INE ([[clase:daw:daw-proyecto:aplicaciones:provincias-municipios|comunidades, provincias y municipios]]). El código no se cambia, ni la provincia de un municipio, que va en su código. Una comunidad solo se borra si no tiene provincias, una provincia si no tiene municipios y un municipio si ninguna dirección lo usa (la de una fábrica, la de entrega de un pedido o la del almacén).
+  * **Dinero en el banco**: lo cobrado (las transferencias de las fábricas confirmadas) menos lo pagado (los pagos de las facturas recibidas y los de las compras cuya factura aún no ha llegado). Es lo que se compara con el saldo real de la cuenta: si no cuadran, falta por marcar un cobro o un pago.
+
+===== Pantallas =====
+
+Los breadboards enseñan, sin diseño, qué pantallas tiene la aplicación, qué hay en cada una y a dónde lleva cada botón. Van de lo general a lo concreto: el primero es el mapa entero desde la portada, y cada uno de los demás baja a una de sus opciones.
+
+  * **Caja gris cuadrada**: una pantalla, con los datos que enseña y, en cursiva, los campos que se rellenan. Si la pantalla es el detalle de una sola fila, se llama «Detalle de …».
+  * **Fichas blancas apiladas, «Listado de …»**: un listado de esa pantalla, con sus columnas y, si las tiene, los botones de cada fila («En cada fila: [Autorizar] [Rechazar]»). La flecha va al detalle de la fila en la que se pincha. Así se baja siempre: listado → detalle → listado de sus hijos → detalle…
+  * **Botón gris redondeado**: un botón o un enlace de esa pantalla. La flecha va a la pantalla a la que lleva; sin flecha, se queda en la misma pantalla, que se actualiza. Los «Cancelar» y «Volver», que solo llevan a la pantalla anterior, no se dibujan.
+  * **Caja con el número de otro breadboard**: una pantalla que se detalla en ese breadboard.
+  * **Debajo de cada breadboard, sus pantallas**: el nombre y la miniatura de su wireframe; pinchando en la miniatura se ve en grande.
+
+==== 1. Visión general ====
+
+Desde la portada, la fábrica ve el catálogo sin entrar y, para pedir, se registra o entra en la zona de clientes; el trabajador entra en el panel. Cada uno tiene un menú, el mismo en todas sus pantallas, y cada opción del menú se detalla en su breadboard. Sin entrar, el menú de la fábrica es «Catálogo», «Entrar» y «Registrarse». «Salir» vuelve a la portada.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Portada**\n<size:12>Qué vende Maderas del Turia: tableros, herrajes,</size>\n<size:12>barnices y tornillería para fábricas de muebles</size>" as portada {
+  card "Ver el catálogo" as p_cat
+  card "Registrarse" as p_alta
+  card "Entrar" as p_entrar
+  card "Acceso de trabajadores" as p_panel
+}
+rectangle "**Listado de materiales**\n<size:12>se ve sin entrar</size>\n<size:11>//(3)//</size>" as catalogo
+rectangle "**Registrarse**\n<size:11>//(2)//</size>" as registro
+rectangle "**Entrar**\n<size:11>//(2)//</size>" as entrar
+rectangle "**Entrar al panel**\n<size:11>//(2)//</size>" as entrarpanel
+rectangle "**Zona de clientes**\n<size:12>menú de todas las pantallas de la fábrica</size>" as web {
+  card "Catálogo" as w_cat
+  card "Carrito" as w_carrito
+  card "Pedidos" as w_pedidos
+  card "Mis datos" as w_datos
+  card "Salir" as w_salir
+}
+rectangle "**Panel**\n<size:12>menú de todas las pantallas del trabajador</size>" as panel {
+  card "Pedidos" as t_pedidos
+  card "Compras" as t_compras
+  card "Materiales" as t_mat
+  card "Categorías" as t_cat
+  card "Almacén" as t_alm
+  card "Facturas" as t_fact
+  card "Facturas recibidas" as t_frec
+  card "Cuentas" as t_cuentas
+  card "Clientes" as t_clientes
+  card "Trabajadores" as t_trab
+  card "Provincias" as t_prov
+  card "Mis datos" as t_datos
+  card "Salir" as t_salir
+}
+rectangle "**Detalle del carrito**\n<size:11>//(3)//</size>" as carrito
+rectangle "**Listado de mis pedidos**\n<size:11>//(4)//</size>" as pedidos
+rectangle "**Detalle del cliente (edición)**\n<size:12>sus propios datos</size>\n<size:11>//(2)//</size>" as datoscliente
+rectangle "**Listado de pedidos**\n<size:11>//(5)//</size>" as ppedidos
+rectangle "**Listado de compras**\n<size:11>//(6)//</size>" as compras
+rectangle "**Listado de materiales**\n<size:12>del panel</size>\n<size:11>//(7)//</size>" as pmat
+rectangle "**Listado de categorías**\n<size:11>//(7)//</size>" as categorias
+rectangle "**Listado de stock**\n<size:11>//(8)//</size>" as almacen
+rectangle "**Listado de facturas emitidas**\n<size:11>//(9)//</size>" as facturas
+rectangle "**Listado de facturas recibidas**\n<size:11>//(9)//</size>" as frec
+rectangle "**Llevar las cuentas**\n<size:11>//(9)//</size>" as cuentas
+rectangle "**Listado de clientes**\n<size:11>//(10)//</size>" as clientes
+rectangle "**Listado de trabajadores**\n<size:11>//(10)//</size>" as trabajadores
+rectangle "**Listado de provincias**\n<size:11>//(11)//</size>" as provincias
+rectangle "**Detalle del trabajador (edición)**\n<size:12>sus propios datos</size>\n<size:11>//(2)//</size>" as datostrab
+
+p_cat --> catalogo
+p_alta --> registro
+p_entrar --> entrar
+p_panel --> entrarpanel
+registro --> web
+entrar --> web
+entrarpanel --> panel
+w_cat --> catalogo
+w_carrito --> carrito
+w_pedidos --> pedidos
+w_datos --> datoscliente
+t_pedidos --> ppedidos
+t_compras --> compras
+t_mat --> pmat
+t_cat --> categorias
+t_alm --> almacen
+t_fact --> facturas
+t_frec --> frec
+t_cuentas --> cuentas
+t_clientes --> clientes
+t_trab --> trabajadores
+t_prov --> provincias
+t_datos --> datostrab
+</uml>
+
+^ Portada ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-portada.png?160x60&nocrop&lightbox}} |
+
+==== 2. Registro, entrada y datos propios ====
+
+La fábrica se registra ella sola y, al registrarse o entrar, llega al catálogo; el trabajador, al entrar al panel, llega a los pedidos. Los trabajadores no se registran: los da de alta otro trabajador, y el primero es ''admin''. En «Mis datos», cada uno llega a su propio detalle en modo edición: la fábrica cambia ahí mismo, con «Guardar», su nombre, su dirección (la de entrega por defecto) y su IBAN, pero no su CIF, que forma sus colas; el trabajador, su nombre y su email. La dirección es la calle y el número, el código postal, la provincia y el municipio: el municipio se elige después de la provincia, en un desplegable con solo los de esa provincia. La contraseña se cambia aparte, porque pide la actual. La fábrica no se da de baja, porque tiene pedidos y facturas, y un trabajador no se da de baja a sí mismo.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Portada**" as portada {
+  card "Registrarse" as p_alta
+  card "Entrar" as p_entrar
+  card "Acceso de trabajadores" as p_panel
+}
+rectangle "**Registrarse**\n<size:12>//Campos: nombre y CIF//</size>\n<size:12>//dirección, código postal, provincia y municipio//</size>\n<size:12>//IBAN y contraseña//</size>" as registro {
+  card "Registrarse" as r_ok
+}
+rectangle "**Entrar**\n<size:12>//Campos: CIF y contraseña//</size>" as entrar {
+  card "Entrar" as e_ok
+}
+rectangle "**Entrar al panel**\n<size:12>//Campos: email y contraseña//</size>" as entrarpanel {
+  card "Entrar" as ep_ok
+}
+rectangle "**Listado de materiales**\n<size:12>el catálogo</size>\n<size:11>//(3)//</size>" as catalogo
+rectangle "**Listado de pedidos**\n<size:11>//(5)//</size>" as ppedidos
+rectangle "**Detalle del cliente (edición)**\n<size:12>CIF, que no se cambia</size>\n<size:12>se llega desde «Mis datos» del menú</size>\n<size:12>//Campos: nombre//</size>\n<size:12>//dirección, código postal, provincia y municipio//</size>\n<size:12>//IBAN//</size>" as datoscliente {
+  card "Guardar" as dc_ok
+  card "Cambiar la contraseña" as dc_clave
+}
+rectangle "**Cambiar la contraseña**\n<size:12>//Campos: contraseña actual y nueva//</size>" as clavecliente {
+  card "Cambiar la contraseña" as cc_ok
+}
+rectangle "**Detalle del trabajador (edición)**\n<size:12>Fecha de alta</size>\n<size:12>se llega desde «Mis datos» del menú</size>\n<size:12>//Campos: nombre y email//</size>" as datostrab {
+  card "Guardar" as dt_ok
+  card "Cambiar la contraseña" as dt_clave
+}
+rectangle "**Cambiar la contraseña**\n<size:12>//Campos: contraseña actual y nueva//</size>" as clavetrab {
+  card "Cambiar la contraseña" as kt_ok
+}
+
+p_alta --> registro
+p_entrar --> entrar
+p_panel --> entrarpanel
+r_ok --> catalogo
+e_ok --> catalogo
+ep_ok --> ppedidos
+dc_clave --> clavecliente
+cc_ok --> datoscliente
+dt_clave --> clavetrab
+kt_ok --> datostrab
+</uml>
+
+^ Portada ^ Registrarse ^ Entrar ^ Entrar al panel ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-portada.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-registrarse.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-entrar.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-entrar-al-panel.png?160x60&nocrop&lightbox}} |
+^ Detalle del cliente (edición) ^ Cambiar la contraseña ^ Detalle del trabajador (edición) ^ Cambiar la contraseña ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-cliente-edicion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-cambiar-la-contrasena.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-trabajador-edicion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-panel-cambiar-la-contrasena.png?160x60&nocrop&lightbox}} |
+
+==== 3. Catálogo y carrito ====
+
+El catálogo y el detalle de cada material se ven sin entrar, y solo salen los materiales que no se han retirado; para añadir al carrito hay que haber entrado, así que sin haber entrado «Añadir al carrito» lleva a «Entrar». Al añadir se va al detalle del carrito, con una línea por material: si el material ya estaba en el carrito, la cantidad se suma a su línea. Cada línea se abre en su detalle (edición), donde se cambia su cantidad sin pasar del stock («Guardar», que se queda en la línea) o se quita, volviendo al carrito. «Tramitar el pedido» lleva al detalle del pedido (creación): la dirección de entrega (dirección, código postal, provincia y municipio) sale rellena con la de la fábrica y se puede cambiar para ese pedido, eligiendo el municipio después de la provincia, en un desplegable con solo los de esa provincia, y «Hacer el pedido» lo deja //Pendiente de pago//, vacía el carrito y lleva al detalle del pedido, con el número que va en el concepto de la transferencia.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Listado de materiales**\n<size:12>se ve sin entrar</size>\n<size:12>Menú de categorías</size>\n<size:12>//Campos: búsqueda por nombre//</size>\n<size:12>//y precio (desde y hasta)//</size>" as catalogo {
+  collections "Listado de materiales\n<size:12>foto, nombre, precio, unidad de venta y si hay stock</size>" as l_fila
+}
+rectangle "**Detalle del material**\n<size:12>Código, nombre, fotos, descripción y categorías</size>\n<size:12>Precio, unidad de venta y stock</size>\n<size:12>//Campos: cantidad (no más que el stock)//</size>" as material {
+  card "Añadir al carrito" as m_add
+}
+rectangle "**Entrar**\n<size:12>si aún no ha entrado</size>\n<size:11>//(2)//</size>" as entrar
+rectangle "**Detalle del carrito**\n<size:12>Total de las líneas, gastos de envío y total (IVA incluido)</size>" as carrito {
+  collections "Listado de líneas\n<size:12>material, precio, cantidad e importe</size>" as k_fila
+  card "Tramitar el pedido" as k_tramitar
+}
+rectangle "**Detalle de la línea del carrito (edición)**\n<size:12>Material y precio</size>\n<size:12>Stock del material</size>\n<size:12>//Campos: cantidad (no más que el stock)//</size>" as linea {
+  card "Guardar" as l_guardar
+  card "Quitar del carrito" as l_quitar
+  card "Ver el material" as l_ver
+}
+rectangle "**Detalle del pedido (creación)**\n<size:12>Las líneas del carrito: material, cantidad e importe</size>\n<size:12>Gastos de envío</size>\n<size:12>Total del pedido, con su base imponible y su IVA</size>\n<size:12>Importe del primer pago (todo o el 50 %)</size>\n<size:12>//Campos: dirección de entrega (sale la de la fábrica)://</size>\n<size:12>//dirección, código postal, provincia y municipio//</size>\n<size:12>//plazos (de una vez o en dos del 50 %)//</size>" as crear {
+  card "Hacer el pedido" as c_hacer
+}
+rectangle "**Detalle del pedido**\n<size:12>Pendiente de pago, con su número</size>\n<size:12>para el concepto de la transferencia</size>\n<size:11>//(4)//</size>" as pedido
+
+l_fila --> material
+m_add --> carrito
+m_add --> entrar
+k_fila --> linea
+l_quitar --> carrito
+l_ver --> material
+k_tramitar --> crear
+c_hacer --> pedido
+</uml>
+
+^ Listado de materiales ^ Detalle del material ^ Detalle del carrito ^ Detalle de la línea del carrito (edición) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-materiales.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-material.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-carrito.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-linea-del-carrito-edicion.png?160x60&nocrop&lightbox}} |
+^ Detalle del pedido (creación) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-pedido-creacion.png?160x60&nocrop&lightbox}} |
+
+==== 4. Pedidos ====
+
+Al hacer el pedido se llega a su detalle, //Pendiente de pago//, con lo que hace falta para pagarlo: la fábrica hace la transferencia desde su banco, no desde esta aplicación, y el pago aparece en el listado de pagos cuando lo apunta el proveedor. «Descargar la factura» sale en cuanto el pedido está confirmado y «Descargar el albarán» en cuanto se envía; «Cancelar el pedido», solo mientras está //Pendiente de pago//, y el pedido cancelado se queda en su detalle como //Cancelado//. Las líneas y los pagos no tienen detalle: su fila ya trae todos sus datos. La fábrica no modifica un pedido: su estado lo cambia el proveedor.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Detalle del pedido (creación)**\n<size:12>botón «Hacer el pedido»</size>\n<size:11>//(3)//</size>" as crear
+rectangle "**Listado de mis pedidos**" as pedidos {
+  collections "Listado de pedidos\n<size:12>número, fecha, estado, total y lo pagado</size>" as l_fila
+}
+rectangle "**Detalle del pedido**\n<size:12>Número, fecha y estado</size>\n<size:12>Dirección de entrega y plazos (uno o dos)</size>\n<size:12>Gastos de envío, total, lo pagado y lo que falta</size>\n<size:12>Si está //Pendiente del segundo pago//, lo dice claramente:</size>\n<size:12>no se envía hasta pagar lo que falta, con su importe</size>\n<size:12>Para pagar desde su banco: IBAN de Maderas del Turia</size>\n<size:12>y el número de pedido como concepto</size>" as pedido {
+  collections "Listado de líneas\n<size:12>material, cantidad, precio e importe</size>" as d_lineas
+  collections "Listado de pagos\n<size:12>fecha e importe</size>" as d_pagos
+  card "Descargar la factura" as d_factura
+  card "Descargar el albarán" as d_albaran
+  card "Cancelar el pedido" as d_cancelar
+}
+rectangle "**Cancelar el pedido**\n<size:12>Número de pedido y total</size>\n<size:12>Un pedido cancelado no se puede recuperar</size>" as cancelar {
+  card "Cancelar el pedido" as x_ok
+}
+rectangle "**Factura en PDF**\n<size:12>Número, fecha y número de pedido</size>\n<size:12>Maderas del Turia: nombre y CIF</size>\n<size:12>La fábrica: nombre y CIF</size>\n<size:12>Una línea por material y la última, «Gastos de envío»</size>\n<size:12>Base imponible, IVA (21 %) y total</size>\n<size:12>Lo pagado</size>" as factura {
+  collections "Listado de líneas\n<size:12>número, material, cantidad, base, IVA e importe</size>" as f_lineas
+}
+rectangle "**Albarán en PDF**\n<size:12>Número, fecha y número de pedido</size>\n<size:12>Maderas del Turia: nombre y CIF</size>\n<size:12>La fábrica: nombre, CIF y dirección de entrega</size>" as albaran {
+  collections "Listado de líneas\n<size:12>material y cantidad, sin precios</size>" as a_lineas
+}
+
+crear --> pedido
+l_fila --> pedido
+d_factura --> factura
+d_albaran --> albaran
+d_cancelar --> cancelar
+x_ok --> pedido
+</uml>
+
+^ Listado de mis pedidos ^ Detalle del pedido ^ Cancelar el pedido ^ Factura en PDF ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-mis-pedidos.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-pedido.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-cancelar-el-pedido.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-factura-en-pdf.png?160x60&nocrop&lightbox}} |
+^ Albarán en PDF ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-albaran-en-pdf.png?160x60&nocrop&lightbox}} |
+
+==== 5. Panel: pedidos ====
+
+El listado de pedidos es la pantalla a la que llega el trabajador al entrar, y desde él se ponen los gastos de envío fijos, que el carrito suma a los pedidos nuevos (los ya hechos no cambian). El pedido cambia solo de estado en tres momentos: con su primer pago pasa a //Recibido// (se emite la factura y se descuenta el stock), con el segundo, si estaba //Pendiente del segundo pago//, a //Preparado//, y con el //Enviado// y el //Entregado// de su compra al transporte, a esos estados. Los botones del detalle salen según el estado: «Apuntar un pago» mientras falta por pagar; «Pedido preparado» en //Recibido//, y lo pasa a //Preparado// si está pagado entero o a //Pendiente del segundo pago// si no; «Contratar el transporte» en //Preparado// sin compra o con la suya cancelada, y «Ver la compra» cuando tiene una que no está cancelada; «Cancelar el pedido» mientras está //Pendiente de pago//, confirmándolo antes; la factura desde //Recibido// y el albarán desde //Enviado//. El pedido no se modifica: su detalle es de consulta. Las líneas y los pagos no tienen más datos que su fila, así que no tienen detalle de consulta: un pago solo tiene el de creación, y apuntado no se cambia ni se borra. «Gastos de envío» solo está sin integración con el transporte: con ella, los pide el carrito al transporte.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Listado de pedidos**\n<size:12>//Campos: estado (todos o uno)//</size>" as ppedidos {
+  collections "Listado de pedidos\n<size:12>número, fecha, fábrica, total, pagado, plazos y estado</size>" as l_fila
+  card "Gastos de envío" as l_envio
+}
+rectangle "**Poner los gastos de envío**\n<size:12>Los que suma el carrito a cada pedido nuevo</size>\n<size:12>//Campos: gastos de envío fijos//</size>" as envio {
+  card "Guardar" as e_ok
+}
+rectangle "**Detalle del pedido**\n<size:12>Número, fecha y estado</size>\n<size:12>Fábrica: nombre y CIF</size>\n<size:12>Dirección de entrega y plazos (uno o dos)</size>\n<size:12>Gastos de envío y total</size>\n<size:12>Lo pagado y lo que falta</size>\n<size:12>Compra al transporte, si la hay (la no cancelada):</size>\n<size:12>número y estado</size>" as pedido {
+  collections "Listado de líneas\n<size:12>material, cantidad, precio e importe</size>" as d_lineas
+  collections "Listado de pagos\n<size:12>fecha e importe</size>" as d_pagos
+  card "Apuntar un pago" as d_pago
+  card "Pedido preparado" as d_prep
+  card "Contratar el transporte" as d_transp
+  card "Ver la compra" as d_compra
+  card "Ver la fábrica" as d_fabrica
+  card "Cancelar el pedido" as d_cancelar
+  card "Descargar la factura" as d_factura
+  card "Descargar el albarán" as d_albaran
+}
+rectangle "**Detalle del pago (creación)**\n<size:12>Número del pedido, total y lo que falta</size>\n<size:12>//Campos: fecha e importe//</size>" as pago {
+  card "Apuntar el pago" as a_ok
+}
+rectangle "**Cancelar el pedido**\n<size:12>Número del pedido, fábrica y total</size>\n<size:12>Un pedido cancelado ya no se puede pagar</size>" as cancelar {
+  card "Cancelar el pedido" as x_ok
+}
+rectangle "**Detalle de la compra (creación)**\n<size:12>la compra al transporte de este pedido</size>\n<size:11>//(6)//</size>" as contratar
+rectangle "**Detalle de la compra**\n<size:12>botón «Ver el pedido»</size>\n<size:11>//(6)//</size>" as compra
+rectangle "**Detalle del cliente**\n<size:12>el del panel</size>\n<size:12>listado de pedidos</size>\n<size:11>//(10)//</size>" as cliente
+rectangle "**Factura en PDF**\n<size:11>//(4)//</size>" as factura
+rectangle "**Albarán en PDF**\n<size:11>//(4)//</size>" as albaran
+
+l_fila --> pedido
+l_envio --> envio
+e_ok --> ppedidos
+d_pago --> pago
+a_ok --> pedido
+d_transp --> contratar
+d_compra --> compra
+d_fabrica --> cliente
+d_cancelar --> cancelar
+x_ok --> pedido
+d_factura --> factura
+d_albaran --> albaran
+compra --> pedido
+cliente --> pedido
+</uml>
+
+^ Listado de pedidos ^ Poner los gastos de envío ^ Detalle del pedido ^ Detalle del pago (creación) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-pedidos.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-poner-los-gastos-de-envio.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-panel-detalle-del-pedido.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-pago-creacion.png?160x60&nocrop&lightbox}} |
+^ Cancelar el pedido ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-panel-cancelar-el-pedido.png?160x60&nocrop&lightbox}} |
+
+==== 6. Panel: compras al transporte ====
+
+Una compra no se crea desde su listado: se contrata desde el detalle de un pedido //Preparado//. Sin integración, el trabajador la hace en la web del transporte y en el detalle de la compra (creación) apunta lo que le ha dado (el número de pedido, el total y el número de seguimiento de cada expedición) y sus bultos, por líneas: los bultos iguales van en una línea con su cantidad y el peso y las medidas de uno, y todos llevan el número de seguimiento de su expedición; al guardarla queda //Pendiente de pago//. La compra no se modifica: se le apuntan los pagos (la transferencia se hace desde el banco), que son también los de su factura recibida cuando llega, y un pago no tiene más datos que su fila, así que no tiene detalle de consulta. Su estado lo pone el transporte: con integración llega solo, con el subestado de cada expedición; sin ella, el trabajador lo cambia con los botones «Pasar a …», que salen cada uno cuando toca (//Recibido// desde //Pendiente de pago//, //Pendiente del segundo pago// o //Enviado// desde //Recibido//, //Enviado// desde //Pendiente del segundo pago// y //Entregado// desde //Enviado//) y dejan la compra en su detalle. Con el //Enviado// y el //Entregado// de la compra cambia también su pedido. «Apuntar un pago» sale mientras falta por pagar, «Ver la factura recibida» cuando ha llegado y «Cancelar la compra» mientras está //Pendiente de pago//, confirmándolo antes; la compra cancelada se queda en su detalle como //Cancelado//. Los bultos tampoco tienen detalle.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Detalle del pedido**\n<size:12>el del panel</size>\n<size:12>botones «Contratar el transporte»</size>\n<size:12>y «Ver la compra»</size>\n<size:11>//(5)//</size>" as pedido
+rectangle "**Listado de compras**" as compras {
+  collections "Listado de compras\n<size:12>número, número de pedido en el transporte, fecha, pedido, total, pagado y estado</size>" as l_fila
+}
+rectangle "**Detalle de la compra (creación)**\n<size:12>Pedido: número, fábrica y dirección de entrega</size>\n<size:12>Recogida: la dirección del almacén</size>\n<size:12>Antes se contrata en la web del transporte;</size>\n<size:12>aquí se apunta lo que ha dado</size>\n<size:12>Las líneas de bultos salen ya con las del pedido:</size>\n<size:12>una por material, con sus bultos</size>\n<size:12>//Campos: número de pedido en el transporte y total//</size>\n<size:12>//cada expedición: número de seguimiento//</size>\n<size:12>//y cada línea de sus bultos: descripción, cantidad//</size>\n<size:12>//y el peso y las medidas de un bulto//</size>" as nueva {
+  card "Añadir una expedición" as n_exp
+  card "Añadir un bulto" as n_bulto
+  card "Guardar la compra" as n_ok
+}
+rectangle "**Detalle de la compra**\n<size:12>Número, número de pedido en el transporte, fecha y estado</size>\n<size:12>Pedido que lleva: número y fábrica</size>\n<size:12>Total, lo pagado y lo que falta</size>" as compra {
+  collections "Listado de expediciones\n<size:12>número de seguimiento, bultos y subestado</size>" as d_exp
+  collections "Listado de pagos\n<size:12>fecha e importe</size>" as d_pagos
+  card "Apuntar un pago" as d_pago
+  card "Pasar a Recibido" as d_rec
+  card "Pasar a Pendiente del segundo pago" as d_seg
+  card "Pasar a Enviado" as d_env
+  card "Pasar a Entregado" as d_ent
+  card "Ver el pedido" as d_pedido
+  card "Ver la factura recibida" as d_factura
+  card "Cancelar la compra" as d_cancelar
+}
+rectangle "**Detalle de la expedición**\n<size:12>Número de seguimiento y subestado, si lo hay</size>\n<size:12>Compra: número y número de pedido en el transporte</size>" as expedicion {
+  collections "Listado de bultos\n<size:12>descripción, cantidad, peso y medidas</size>" as e_bultos
+}
+rectangle "**Detalle del pago de la compra (creación)**\n<size:12>Número, número de pedido en el transporte, total y lo que falta</size>\n<size:12>La transferencia se hace desde el banco,</size>\n<size:12>con ese número en el concepto</size>\n<size:12>//Campos: fecha e importe//</size>" as pago {
+  card "Apuntar el pago" as a_ok
+}
+rectangle "**Cancelar la compra**\n<size:12>Número, número de pedido en el transporte, pedido y total</size>\n<size:12>Antes se cancela en la web del transporte</size>\n<size:12>Una compra cancelada no se puede recuperar</size>" as cancelar {
+  card "Cancelar la compra" as x_ok
+}
+rectangle "**Detalle de la factura recibida**\n<size:12>la del transporte por esta compra</size>\n<size:12>botón «Ver la compra»</size>\n<size:11>//(9)//</size>" as factura
+
+pedido --> nueva
+pedido --> compra
+l_fila --> compra
+n_ok --> compra
+d_exp --> expedicion
+d_pago --> pago
+a_ok --> compra
+d_pedido --> pedido
+d_factura --> factura
+factura --> compra
+d_cancelar --> cancelar
+x_ok --> compra
+</uml>
+
+^ Listado de compras ^ Detalle de la compra (creación) ^ Detalle de la compra ^ Detalle de la expedición ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-compras.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-compra-creacion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-compra.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-expedicion.png?160x60&nocrop&lightbox}} |
+^ Detalle del pago de la compra (creación) ^ Cancelar la compra ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-pago-de-la-compra-creacion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-cancelar-la-compra.png?160x60&nocrop&lightbox}} |
+
+==== 7. Panel: materiales y categorías ====
+
+El listado de materiales del panel enseña también los retirados, con su estado. Al darlo de alta, el material recibe su código (''MT-PROD-0012''), que no cambia: con él lo piden las fábricas. «Retirar el material», después de confirmarlo, lo quita del catálogo para siempre; un material retirado ya no tiene ese botón. Cada material es uno solo, con su precio y su stock: el tablero de pino y el de haya, o dos medidas del mismo tablero, son materiales distintos. El bulto de un material dice cuánto de su unidad va en un bulto (un tablero, 100 bisagras, 5 kg de barniz) y su peso y sus medidas: con él se piden los gastos de envío y se contrata el transporte. Un material nuevo empieza sin stock, que sube con las entradas de material del almacén, a las que se llega con «Ver el stock». Borrar una categoría no toca sus materiales, que siguen en el catálogo.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Listado de materiales**\n<size:12>También los retirados</size>\n<size:12>//Campos: búsqueda por nombre//</size>" as pmat {
+  collections "Listado de materiales\n<size:12>código, foto, nombre, precio, unidad de venta y estado</size>" as l_fila
+  card "Nuevo material" as l_nuevo
+}
+rectangle "**Detalle del material (creación)**\n<size:12>//Campos: nombre, precio, unidad de venta (unidades, m², kg)//</size>\n<size:12>//fotos, descripción y categorías//</size>\n<size:12>//y su bulto: cuánto lleva (en su unidad),//</size>\n<size:12>//peso (kg) y medidas (cm)//</size>" as nuevo {
+  card "Guardar" as n_ok
+}
+rectangle "**Detalle del material (edición)**\n<size:12>Código</size>\n<size:12>Estado: en el catálogo o retirado</size>\n<size:12>Existencias, en su unidad</size>\n<size:12>Los pedidos ya hechos no cambian</size>\n<size:12>//Campos: nombre, precio, unidad de venta//</size>\n<size:12>//fotos, descripción y categorías//</size>\n<size:12>//y su bulto: cuánto lleva (en su unidad),//</size>\n<size:12>//peso (kg) y medidas (cm)//</size>" as material {
+  card "Guardar" as d_guardar
+  card "Ver el stock" as d_stock
+  card "Retirar el material" as d_retirar
+}
+rectangle "**Retirar el material**\n<size:12>Nombre del material</size>\n<size:12>Deja de salir en el catálogo</size>\n<size:12>Los pedidos ya hechos no cambian</size>" as retirar {
+  card "Retirar el material" as r_ok
+}
+rectangle "**Detalle del stock**\n<size:12>el del material, con sus entradas</size>\n<size:12>botón «Ver el material»</size>\n<size:11>//(8)//</size>" as stock
+rectangle "**Listado de categorías**" as categorias {
+  collections "Listado de categorías\n<size:12>nombre</size>" as k_fila
+  card "Nueva categoría" as k_nueva
+}
+rectangle "**Detalle de la categoría (creación)**\n<size:12>//Campos: nombre//</size>" as ncat {
+  card "Guardar" as a_ok
+}
+rectangle "**Detalle de la categoría (edición)**\n<size:12>Al borrarla, sus materiales siguen en el catálogo</size>\n<size:12>//Campos: nombre//</size>" as categoria {
+  card "Guardar" as g_ok
+  card "Borrar la categoría" as g_borrar
+}
+
+l_fila --> material
+l_nuevo --> nuevo
+n_ok --> material
+d_retirar --> retirar
+r_ok --> material
+d_stock --> stock
+stock --> material
+k_fila --> categoria
+k_nueva --> ncat
+a_ok --> categoria
+g_borrar --> categorias
+</uml>
+
+^ Listado de materiales ^ Detalle del material (creación) ^ Detalle del material (edición) ^ Retirar el material ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-panel-listado-de-materiales.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-material-creacion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-material-edicion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-retirar-el-material.png?160x60&nocrop&lightbox}} |
+^ Listado de categorías ^ Detalle de la categoría (creación) ^ Detalle de la categoría (edición) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-categorias.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-categoria-creacion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-categoria-edicion.png?160x60&nocrop&lightbox}} |
+
+==== 8. Panel: almacén ====
+
+El almacén enseña el stock de los materiales que no se han retirado, una fila por material, y de cada uno, sus entradas de material. Una entrada se da de alta desde el detalle del stock de su material; al guardarla, el stock del material sube y se vuelve a su detalle. El stock no se cambia a mano (sube con las entradas y baja al confirmar un pedido), y una entrada no tiene más datos que su fila, así que no tiene detalle de consulta, ni se cambia ni se borra: el stock ya ha subido.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Listado de stock**\n<size:12>//Campos: nombre del material//</size>\n<size:12>//categoría (todas o una)//</size>" as stock {
+  collections "Listado de stock\n<size:12>material, unidad y existencias</size>" as l_fila
+}
+rectangle "**Detalle del stock**\n<size:12>Material</size>\n<size:12>Unidad de venta y existencias</size>" as dstock {
+  collections "Listado de entradas de material\n<size:12>fecha y cantidad</size>" as d_entradas
+  card "Nueva entrada de material" as d_nueva
+  card "Ver el material" as d_mat
+}
+rectangle "**Detalle de la entrada de material (creación)**\n<size:12>Material</size>\n<size:12>//Campos: cantidad (en su unidad) y fecha//</size>" as entrada {
+  card "Guardar" as e_ok
+}
+rectangle "**Detalle del material (edición)**\n<size:12>botón «Ver el stock»</size>\n<size:11>//(7)//</size>" as material
+
+l_fila --> dstock
+d_nueva --> entrada
+d_mat --> material
+e_ok --> dstock
+material --> dstock
+</uml>
+
+^ Listado de stock ^ Detalle del stock ^ Detalle de la entrada de material (creación) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-stock.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-stock.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-entrada-de-material-creacion.png?160x60&nocrop&lightbox}} |
+
+==== 9. Panel: facturas y cuentas ====
+
+Las facturas emitidas salen solas al confirmar cada pedido y no se cambian ni se borran: pinchando en la fila se abre la factura en PDF; el albarán se descarga desde el pedido. Las cuentas son las de toda la aplicación: el IVA del trimestre elegido (el de las emitidas menos el de las recibidas) y el dinero que debería haber en el banco (lo cobrado a las fábricas menos lo pagado de las facturas recibidas), que se compara con el saldo real. «Nueva factura recibida» abre su detalle en modo creación y, al guardarla, se va a su detalle, que es solo de consulta: una factura recibida no se cambia ni se borra, solo se le apuntan pagos. Si es del transporte, al registrarla se elige su compra, que le pasa los pagos ya hechos, y su detalle lleva «Ver la compra». «Apuntar un pago» sale mientras falta por pagar, salvo en la factura de una compra, cuyos pagos se apuntan en la compra; vuelve al detalle de la factura: un pago no tiene más datos que su fila, así que no tiene detalle de consulta, y no se cambia ni se borra.
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Listado de facturas emitidas**" as facturas {
+  collections "Listado de facturas\n<size:12>número, fecha, fábrica, pedido, total y lo pagado</size>" as e_fila
+}
+rectangle "**Factura en PDF**\n<size:11>//(4)//</size>" as factura
+rectangle "**Llevar las cuentas**\n<size:12>IVA del trimestre: el de las facturas emitidas,</size>\n<size:12>el de las facturas recibidas y el IVA a pagar a Hacienda</size>\n<size:12>Dinero en el banco: lo cobrado, lo pagado</size>\n<size:12>y lo que debería haber en el banco</size>\n<size:12>//Campos: trimestre (año y trimestre)//</size>" as cuentas
+rectangle "**Listado de facturas recibidas**\n<size:12>//Campos: solo las pendientes de pago//</size>" as frec {
+  collections "Listado de facturas recibidas\n<size:12>empresa, número, fecha, total, lo pagado y lo que falta</size>" as r_fila
+  card "Nueva factura recibida" as r_nueva
+}
+rectangle "**Detalle de la factura recibida (creación)**\n<size:12>//Campos: empresa que la emite, número y fecha//</size>\n<size:12>//base imponible, IVA y total//</size>\n<size:12>//compra al transporte, si es suya//</size>" as nueva {
+  card "Guardar" as n_ok
+}
+rectangle "**Detalle de la factura recibida**\n<size:12>Empresa que la emite, número y fecha</size>\n<size:12>Base imponible, IVA y total</size>\n<size:12>Lo pagado y lo que falta</size>\n<size:12>Si es del transporte: número y estado de su compra</size>" as detalle {
+  collections "Listado de pagos\n<size:12>fecha e importe</size>" as d_pagos
+  card "Apuntar un pago" as d_pago
+  card "Ver la compra" as d_compra
+}
+rectangle "**Detalle del pago de la factura (creación)**\n<size:12>Empresa, número de la factura, total y lo que falta</size>\n<size:12>//Campos: fecha e importe//</size>" as pago {
+  card "Apuntar el pago" as a_ok
+}
+rectangle "**Detalle de la compra**\n<size:12>botón «Ver la factura recibida»</size>\n<size:11>//(6)//</size>" as compra
+
+e_fila --> factura
+r_fila --> detalle
+r_nueva --> nueva
+n_ok --> detalle
+d_pago --> pago
+a_ok --> detalle
+d_compra --> compra
+compra --> detalle
+</uml>
+
+^ Listado de facturas emitidas ^ Llevar las cuentas ^ Listado de facturas recibidas ^ Detalle de la factura recibida (creación) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-facturas-emitidas.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-llevar-las-cuentas.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-facturas-recibidas.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-factura-recibida-creacion.png?160x60&nocrop&lightbox}} |
+^ Detalle de la factura recibida ^ Detalle del pago de la factura (creación) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-factura-recibida.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-pago-de-la-factura-creacion.png?160x60&nocrop&lightbox}} |
+
+==== 10. Panel: clientes y trabajadores ====
+
+Las fábricas se registran solas y no se dan de baja, así que el detalle del cliente es solo de consulta: el trabajador no las da de alta, cambia ni da de baja; solo las busca, ve sus datos y sus pedidos y les crea la API key, que sale en el detalle del cliente; volver a crearla sustituye a la anterior, que deja de valer. Un trabajador se da de alta en su detalle, en modo creación; el de otro trabajador es solo de consulta, porque sus datos solo los cambia él mismo, en «Mis datos». «Dar de baja» lo quita del listado; la fila de uno mismo lleva a su propio detalle en modo edición, el de «Mis datos», que no tiene «Dar de baja».
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Listado de clientes**\n<size:12>//Campos: búsqueda por nombre o CIF//</size>" as clientes {
+  collections "Listado de clientes\n<size:12>nombre, CIF y pedidos</size>" as c_fila
+}
+rectangle "**Detalle del cliente**\n<size:12>Nombre, CIF, dirección e IBAN</size>\n<size:12>API key: clave y fecha de creación</size>" as ficha {
+  collections "Listado de pedidos\n<size:12>número, fecha, total y estado</size>" as f_pedido
+  card "Crear API key" as f_api
+}
+rectangle "**Detalle del pedido**\n<size:12>el del panel</size>\n<size:12>botón «Ver la fábrica»</size>\n<size:11>//(5)//</size>" as pedido
+rectangle "**Listado de trabajadores**" as trabajadores {
+  collections "Listado de trabajadores\n<size:12>nombre, email y fecha de alta</size>" as t_lista
+  card "Nuevo trabajador" as t_nuevo
+}
+rectangle "**Detalle del trabajador (creación)**\n<size:12>//Campos: nombre, email y contraseña//</size>" as tnuevo {
+  card "Guardar" as tn_ok
+}
+rectangle "**Detalle del trabajador**\n<size:12>Nombre, email y fecha de alta</size>" as trab {
+  card "Dar de baja" as tr_baja
+}
+rectangle "**Detalle del trabajador (edición)**\n<size:12>el suyo, el de «Mis datos»</size>\n<size:11>//(2)//</size>" as propio
+
+c_fila --> ficha
+f_pedido --> pedido
+pedido --> ficha
+t_lista --> trab
+t_lista --> propio
+t_nuevo --> tnuevo
+tn_ok --> trab
+tr_baja --> trabajadores
+</uml>
+
+^ Listado de clientes ^ Detalle del cliente ^ Listado de trabajadores ^ Detalle del trabajador (creación) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-clientes.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-cliente.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-trabajadores.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-trabajador-creacion.png?160x60&nocrop&lightbox}} |
+^ Detalle del trabajador ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-trabajador.png?160x60&nocrop&lightbox}} |
+
+==== 11. Panel: comunidades, provincias y municipios ====
+
+Las tres tablas vienen cargadas con los datos del INE ([[clase:daw:daw-proyecto:aplicaciones:provincias-municipios|comunidades, provincias y municipios]]) y el trabajador las mantiene desde «Provincias». Cada una se da de alta en su detalle, en modo creación, con su código del INE, y al guardarla se va a su detalle en modo edición, donde «Guardar» se queda en la pantalla. El código no se cambia, ni la provincia de un municipio, que va en su código: en edición solo se cambia el nombre y, en la provincia, su comunidad. Los municipios se dan de alta desde el detalle de su provincia, con «Nuevo municipio», que ya trae la provincia. Borrar se confirma antes: una comunidad solo se borra si no tiene provincias, una provincia si no tiene municipios y un municipio si ninguna dirección lo usa (la de una fábrica, la de entrega de un pedido o la del almacén).
+
+<uml>
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam defaultTextAlignment left
+skinparam rectangle {
+  BackgroundColor #F7F7F7
+  BorderColor #555555
+  FontStyle plain
+}
+skinparam card {
+  BackgroundColor #E2E2E2
+  BorderColor #777777
+  RoundCorner 30
+}
+skinparam collections {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+}
+skinparam ArrowColor #333333
+
+rectangle "**Listado de provincias**" as provincias {
+  collections "Listado de provincias\n<size:12>código, provincia y comunidad autónoma</size>" as p_fila
+  card "Nueva provincia" as p_nueva
+  card "Comunidades autónomas" as p_ccaa
+}
+rectangle "**Listado de comunidades autónomas**" as ccaas {
+  collections "Listado de comunidades autónomas\n<size:12>código y comunidad</size>" as a_fila
+  card "Nueva comunidad" as a_nueva
+}
+rectangle "**Detalle de la comunidad (creación)**\n<size:12>//Campos: código y nombre//</size>" as nccaa {
+  card "Guardar" as na_ok
+}
+rectangle "**Detalle de la comunidad (edición)**\n<size:12>Código</size>\n<size:12>//Campos: nombre//</size>" as ccaa {
+  card "Guardar" as ca_ok
+  card "Borrar la comunidad" as ca_borrar
+}
+rectangle "**Borrar la comunidad**\n<size:12>Código y nombre</size>\n<size:12>Solo si no tiene provincias</size>" as bccaa {
+  card "Borrar la comunidad" as ba_ok
+}
+rectangle "**Detalle de la provincia (creación)**\n<size:12>//Campos: código, nombre y comunidad autónoma (desplegable)//</size>" as nprov {
+  card "Guardar" as np_ok
+}
+rectangle "**Detalle de la provincia (edición)**\n<size:12>Código</size>\n<size:12>//Campos: nombre y comunidad autónoma//</size>" as prov {
+  card "Guardar" as v_ok
+  collections "Listado de municipios\n<size:12>código y municipio</size>" as v_fila
+  card "Nuevo municipio" as v_mun
+  card "Borrar la provincia" as v_borrar
+}
+rectangle "**Borrar la provincia**\n<size:12>Código, nombre y comunidad autónoma</size>\n<size:12>Solo si no tiene municipios</size>" as bprov {
+  card "Borrar la provincia" as bp_ok
+}
+rectangle "**Detalle del municipio (creación)**\n<size:12>Provincia</size>\n<size:12>//Campos: código y nombre//</size>" as nmun {
+  card "Guardar" as nm_ok
+}
+rectangle "**Detalle del municipio (edición)**\n<size:12>Código y provincia</size>\n<size:12>//Campos: nombre//</size>" as mun {
+  card "Guardar" as m_ok
+  card "Borrar el municipio" as m_borrar
+}
+rectangle "**Borrar el municipio**\n<size:12>Código, nombre y provincia</size>\n<size:12>Solo si ninguna dirección lo usa</size>" as bmun {
+  card "Borrar el municipio" as bm_ok
+}
+
+p_fila --> prov
+p_nueva --> nprov
+p_ccaa --> ccaas
+np_ok --> prov
+a_fila --> ccaa
+a_nueva --> nccaa
+na_ok --> ccaa
+ca_borrar --> bccaa
+ba_ok --> ccaas
+v_fila --> mun
+v_mun --> nmun
+nm_ok --> mun
+v_borrar --> bprov
+bp_ok --> provincias
+m_borrar --> bmun
+bm_ok --> prov
+</uml>
+
+^ Listado de provincias ^ Listado de comunidades autónomas ^ Detalle de la comunidad (creación) ^ Detalle de la comunidad (edición) ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-provincias.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-listado-de-comunidades-autonomas.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-comunidad-creacion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-comunidad-edicion.png?160x60&nocrop&lightbox}} |
+^ Borrar la comunidad ^ Detalle de la provincia (creación) ^ Detalle de la provincia (edición) ^ Borrar la provincia ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-borrar-la-comunidad.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-provincia-creacion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-de-la-provincia-edicion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-borrar-la-provincia.png?160x60&nocrop&lightbox}} |
+^ Detalle del municipio (creación) ^ Detalle del municipio (edición) ^ Borrar el municipio ^
+| {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-municipio-creacion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-detalle-del-municipio-edicion.png?160x60&nocrop&lightbox}} | {{gallery>clase:daw:daw-proyecto:aplicaciones:daw-proyecto-aplicaciones-proveedores-borrar-el-municipio.png?160x60&nocrop&lightbox}} |
+
+===== Integraciones =====
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-integracion.png|}}
+
+==== Rutas y colas ====
+
+**API HTTP** (por Internet, con la cabecera ''X-API-Key'' de la fábrica). Los datos que van y vienen se acuerdan con el grupo de la fábrica; estos son los recomendados:
+
+^ Ruta ^ Quién la llama ^ Para qué ^
+| ''/api/materiales'' | Fábrica | La fábrica consulta el catálogo, con el precio y el stock de cada material, para saber qué puede pedir. |
+| ''/api/pedidos'' | Fábrica | La fábrica hace un pedido, como desde el carrito, y recibe su número, que es el concepto de la transferencia con la que lo paga. |
+| ''/api/pedidos/{numero}/cancelacion'' | Fábrica | La fábrica cancela uno de sus pedidos mientras sigue //Pendiente de pago//. |
+
+<note>
+<details>
+<summary>''/api/materiales''</summary>
+
+//Petición//
+
+<sxh text;gutter:false>
+GET /api/materiales  // el catálogo entero, sin los materiales retirados
+</sxh>
+
+Sin cuerpo.
+
+//Respuesta 200: los materiales del catálogo//
+
+<sxh text;gutter:false>
+[
+  {
+    "codigo": "MT-PROD-0012",  // el que se pide
+    "nombre": "Tablero de haya 244 × 122 cm",
+    "unidad": "tablero",       // tablero, unidad, m², kg
+    "categorias": ["Tableros"],
+    "precio": 76.00,           // con IVA
+    "stock": 15                // en su unidad
+  },
+  {
+    "codigo": "MT-PROD-0015",
+    "nombre": "Bisagra de cazoleta 35 mm",
+    "unidad": "unidad",
+    "categorias": ["Herrajes"],
+    "precio": 1.20,
+    "stock": 2200
+  }                            // … y los demás
+]
+</sxh>
+<sxh java;title:Material.java>
+import java.math.BigDecimal;
+import java.util.List;
+
+public record Material(String codigo, String nombre, String unidad, List<String> categorias,
+                       BigDecimal precio, int stock) {
+}
+</sxh>
+
+El controlador devuelve una ''List<Material>''.
+
+</details>
+</note>
+
+<note>
+<details>
+<summary>''/api/pedidos''</summary>
+
+//Petición//
+
+<sxh text;gutter:false>
+POST /api/pedidos
+{
+  "direccionEntrega": {                              // null: la de la fábrica
+    "direccion": "C/ del Mueble 12",
+    "codigoPostal": "30510",
+    "provincia": "30",                               // código INE de la provincia (Murcia)
+    "municipio": "30043"                             // código INE del municipio (Yecla)
+  },
+  "plazos": 2,                                       // 1 o 2 plazos del 50 %
+  "lineas": [
+    { "material": "MT-PROD-0012", "cantidad": 10 },  // código del material y cantidad en su unidad
+    { "material": "MT-PROD-0015", "cantidad": 200 },
+    { "material": "MT-PROD-0017", "cantidad": 20 }
+  ]
+}
+</sxh>
+<sxh java;title:NuevoPedido.java>
+import java.util.List;
+
+public record NuevoPedido(Direccion direccionEntrega, int plazos, List<Linea> lineas) {
+
+    public record Linea(String material, int cantidad) {
+    }
+}
+</sxh>
+<sxh java;title:Direccion.java>
+public record Direccion(String direccion, String codigoPostal, String provincia, String municipio) {}
+</sxh>
+
+//Respuesta 201: el pedido está hecho, pendiente de pago//
+
+<sxh text;gutter:false>
+{
+  "pedido": "MT-PED-2026-0157",       // número de pedido: el concepto de la transferencia
+  "total": 1325.00,                   // con IVA y con los gastos de envío
+  "iban": "ES7612340001010000234567"  // cuenta del proveedor a la que se paga
+}
+</sxh>
+<sxh java;title:PedidoHecho.java>
+import java.math.BigDecimal;
+
+public record PedidoHecho(String pedido, BigDecimal total, String iban) {
+}
+</sxh>
+
+//Respuesta 422: el proveedor no lo acepta//
+
+<sxh text;gutter:false>
+{ "motivo": "SIN_STOCK" }  // por qué no se acepta: uno de la tabla
+</sxh>
+<sxh java;title:Rechazo.java>
+public record Rechazo(String motivo) {
+}
+</sxh>
+
+^ Motivo ^ Cuándo ^
+| ''PLAZOS_INCORRECTOS'' | ''plazos'' no es 1 ni 2. |
+| ''DIRECCION_INCOMPLETA'' | ''direccionEntrega'' no es ''null'' y le falta alguno de sus cuatro datos. |
+| ''MUNICIPIO_INEXISTENTE'' | El municipio no está en la tabla de municipios o no es de esa provincia. |
+| ''MATERIAL_INEXISTENTE'' | Ningún material tiene ese código, o está retirado del catálogo. |
+| ''CANTIDAD_INCORRECTA'' | Cantidad cero o negativa. |
+| ''SIN_STOCK'' | No hay tanto stock de ese material. |
+| ''ENVIO_NO_CALCULABLE'' | El transporte no calcula el envío a esa dirección: ''/api/calculos'' responde ''422''. |
+
+</details>
+</note>
+
+<note>
+<details>
+<summary>''/api/pedidos/{numero}/cancelacion''</summary>
+
+//Petición//
+
+<sxh text;gutter:false>
+POST /api/pedidos/MT-PED-2026-0156/cancelacion  // el número del pedido que se cancela
+</sxh>
+
+Sin cuerpo.
+
+//Respuesta 204: el pedido está cancelado//
+
+
+Sin cuerpo. Si ya estaba cancelado, responde lo mismo.
+
+//Respuesta 404: la fábrica no tiene ese pedido//
+
+
+Sin cuerpo: no existe o es de otra fábrica.
+
+//Respuesta 422: ya no se puede cancelar//
+
+<sxh text;gutter:false>
+{ "motivo": "PEDIDO_CONFIRMADO" }  // ya ha llegado el primer pago
+</sxh>
+<sxh java;title:Rechazo.java>
+public record Rechazo(String motivo) {
+}
+</sxh>
+
+</details>
+</note>
+
+**Escucha**: colas de RabbitMQ que lee el proveedor (''{CIF}'' es el CIF del proveedor).
+
+^ Cola ^ Quién la envía ^ Para qué ^
+| ''comercio.transferencia.recibida.{CIF}'' | Banco | El banco avisa de que ha llegado una transferencia a la cuenta del proveedor: el pago de un pedido, con su número en el concepto. |
+| ''comercio.pedido.estado.{CIF}'' | Transporte | El transporte avisa de un cambio de estado de una compra, o del subestado de una de sus expediciones. |
+| ''comercio.factura.emitida.{CIF}'' | Transporte | El transporte manda la factura de una compra al confirmarla. |
+
+<note>
+<details>
+<summary>''comercio.transferencia.recibida.{CIF}''</summary>
+
+El mensaje y su clase ''TransferenciaRecibida'' están en las [[clase:daw:daw-proyecto:aplicaciones:banco#rutas_y_colas|rutas y colas del banco]]. Su ''concepto'' es el número del pedido que se paga.
+
+</details>
+</note>
+
+<note>
+<details>
+<summary>''comercio.pedido.estado.{CIF}''</summary>
+
+//Mensaje//
+
+<sxh text;gutter:false>
+{
+  "cifVendedor": "B46445566",                    // CIF del transporte
+  "pedido": "TL-PED-2026-0091",                  // su número de pedido: con el CIF, la compra
+  "estado": "ENVIADO",                           // en mayúsculas, sin acentos y con _
+  "subestado": "TLV-000431 · En reparto: 30043"  // la expedición y su tramo: va a Yecla
+}
+</sxh>
+<sxh java;title:PedidoEstado.java>
+public record PedidoEstado(String cifVendedor, String pedido, String estado, String subestado) {}
+</sxh>
+
+</details>
+</note>
+
+<note>
+<details>
+<summary>''comercio.factura.emitida.{CIF}''</summary>
+
+//Mensaje//
+
+<sxh text;gutter:false>
+{
+  "cifVendedor": "B46445566",    // CIF del transporte
+  "pedido": "TL-PED-2026-0091",  // la compra a la que se une la factura
+  "numero": "TL-F-2026-0091",    // número de la factura en el transporte
+  "fecha": "2026-11-17",         // fecha de la factura
+  "baseImponible": 31.74,        // total / 1,21, redondeado a céntimos
+  "iva": 6.66,                   // total - base imponible
+  "total": 38.40                 // con IVA
+}
+</sxh>
+<sxh java;title:FacturaEmitida.java>
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public record FacturaEmitida(String cifVendedor, String pedido, String numero, LocalDate fecha,
+                             BigDecimal baseImponible, BigDecimal iva, BigDecimal total) {
+}
+</sxh>
+
+</details>
+</note>
+
+**Publica**: colas de RabbitMQ a las que envía el proveedor (''{CIFfabrica}'' es el CIF con el que se registró la fábrica del pedido).
+
+^ Cola ^ A quién se envía ^ Para qué ^
+| ''comercio.pedido.estado.{CIFfabrica}'' | Fábrica | El proveedor avisa a la fábrica de cada cambio de estado de su pedido. |
+| ''comercio.factura.emitida.{CIFfabrica}'' | Fábrica | El proveedor manda a la fábrica la factura de su pedido al confirmarlo. |
+
+<note>
+<details>
+<summary>''comercio.pedido.estado.{CIFfabrica}''</summary>
+
+//Mensaje//
+
+<sxh text;gutter:false>
+{
+  "cifVendedor": "B46112233",    // CIF del proveedor
+  "pedido": "MT-PED-2026-0153",  // número del pedido en el proveedor
+  "estado": "ENVIADO",           // en mayúsculas, sin acentos y con _
+  "subestado": null              // el pedido del proveedor no tiene subestado
+}
+</sxh>
+<sxh java;title:PedidoEstado.java>
+public record PedidoEstado(String cifVendedor, String pedido, String estado, String subestado) {}
+</sxh>
+
+</details>
+</note>
+
+<note>
+<details>
+<summary>''comercio.factura.emitida.{CIFfabrica}''</summary>
+
+//Mensaje//
+
+<sxh text;gutter:false>
+{
+  "cifVendedor": "B46112233",    // CIF del proveedor
+  "pedido": "MT-PED-2026-0153",  // número del pedido que se factura
+  "numero": "MT-F-2026-0153",    // número de la factura
+  "fecha": "2026-11-13",         // el día en que se confirma el pedido
+  "baseImponible": 1095.04,      // total / 1,21, redondeado a céntimos
+  "iva": 229.96,                 // total - base imponible
+  "total": 1325.00               // con IVA y con los gastos de envío
+}
+</sxh>
+<sxh java;title:FacturaEmitida.java>
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public record FacturaEmitida(String cifVendedor, String pedido, String numero, LocalDate fecha,
+                             BigDecimal baseImponible, BigDecimal iva, BigDecimal total) {
+}
+</sxh>
+
+</details>
+</note>
+
+==== Escenarios ====
+
+Lo que le llega al proveedor y lo que hace en cada caso, solo cuando todo va bien.
+
+=== 1. La fábrica hace un pedido desde su aplicación ===
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-integracion-escenario-1.png?818|}}
+
+  - El proveedor recibe de la fábrica ''GET /api/materiales'': responde con los materiales del catálogo, cada uno con su precio y su stock.
+  - Recibe de la fábrica ''POST /api/pedidos'': comprueba los materiales y calcula el precio de cada línea.
+  - Pide al [[clase:daw:daw-proyecto:aplicaciones:transporte#rutas_y_colas|transporte]] ''POST /api/calculos'' con el origen, la provincia y el municipio del almacén (Quart de Poblet), el destino, los de la dirección de entrega, y los bultos: una línea por cada línea del pedido, con su número de bultos y el peso y las medidas del bulto de su material. Su precio son los gastos de envío.
+  - Crea el pedido //Pendiente de pago// y responde con su número, el total y el IBAN al que se paga. No publica nada: la fábrica ya tiene el pedido en la respuesta.
+
+=== 2. La fábrica paga el pedido de una vez ===
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-integracion-escenario-2.png?1038|}}
+
+  - El proveedor lee de la cola ''comercio.transferencia.recibida.{CIF}'' el mensaje del banco: apunta el pago en el pedido cuyo número es el concepto. El pedido pasa a //Recibido//, se emite la factura y se descuenta el stock.
+  - Publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''RECIBIDO''.
+  - Publica en la cola ''comercio.factura.emitida.{CIFfabrica}'' la factura.
+  - Cuando el trabajador marca el pedido preparado, pasa a //Preparado// y publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''PREPARADO''.
+
+La transferencia vista desde el banco está en los [[clase:daw:daw-proyecto:aplicaciones:banco#escenarios|escenarios del banco]].
+
+=== 3. La fábrica paga el pedido en dos plazos ===
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-integracion-escenario-3.png?1038|}}
+
+  - El proveedor lee de la cola ''comercio.transferencia.recibida.{CIF}'' el mensaje del banco con el **primer** pago, el 50 %: lo apunta en el pedido, que pasa a //Recibido//; se emite la factura y se descuenta el stock.
+  - Publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''RECIBIDO''.
+  - Publica en la cola ''comercio.factura.emitida.{CIFfabrica}'' la factura, por todo el importe.
+  - Cuando el trabajador marca el pedido preparado, como falta el segundo pago, pasa a //Pendiente del segundo pago// y publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''PENDIENTE_DEL_SEGUNDO_PAGO''.
+  - Lee de la cola ''comercio.transferencia.recibida.{CIF}'' el mensaje del banco con el **segundo** pago: lo apunta y el pedido pasa a //Preparado//.
+  - Publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''PREPARADO''.
+
+=== 4. El proveedor contrata el transporte de un pedido ===
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-integracion-escenario-4.png?912|}}
+
+  - Con el pedido //Preparado//, llama al transporte ''POST /api/pedidos'' con una expedición con sus bultos, sacados del bulto de cada material como en el escenario 1, que se recoge en el almacén y se entrega en la dirección de entrega del pedido (las dos con su nombre, su dirección, su código postal y los códigos del INE de su provincia y su municipio): guarda la compra con el número de pedido del transporte y el número de seguimiento de la expedición.
+  - Llama al banco ''POST /api/transferencias'' con el número de pedido del transporte en el concepto, y apunta el pago en la compra.
+  - Lee de la cola ''comercio.pedido.estado.{CIF}'' el mensaje del transporte con ''RECIBIDO'': la compra pasa a //Recibido//.
+  - Lee de la cola ''comercio.factura.emitida.{CIF}'' el mensaje del transporte: guarda la factura recibida, unida a la compra por ''pedido'', con los pagos que ya tiene la compra.
+
+Las rutas del transporte están en su [[clase:daw:daw-proyecto:aplicaciones:transporte|página]], y la de las transferencias, en las [[clase:daw:daw-proyecto:aplicaciones:banco#rutas_y_colas|rutas y colas del banco]].
+
+=== 5. El transporte lleva el pedido a la fábrica ===
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-integracion-escenario-5.png?951|}}
+
+  - El proveedor lee de la cola ''comercio.pedido.estado.{CIF}'' el mensaje del transporte con ''ENVIADO'': la compra y el pedido pasan a //Enviado//, guarda el subestado en la expedición y se emite el albarán.
+  - Publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''ENVIADO''.
+  - Lee de la cola ''comercio.pedido.estado.{CIF}'' el mensaje del transporte con ''ENTREGADO'': la compra y el pedido pasan a //Entregado//.
+  - Publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''ENTREGADO''.
+
+=== 6. La fábrica cancela un pedido sin pagar ===
+
+{{:clase:daw:daw-proyecto:aplicaciones:proveedores-integracion-escenario-6.png?651|}}
+
+  - El proveedor recibe de la fábrica ''POST /api/pedidos/{numero}/cancelacion'': el pedido, que sigue //Pendiente de pago//, pasa a //Cancelado//, y responde ''204''.
+  - Publica en la cola ''comercio.pedido.estado.{CIFfabrica}'' el estado ''CANCELADO''.
+
+==== Reglas de integración ====
+
+  * **API key**: las tres rutas solo aceptan la clave de una fábrica, la que le crea un trabajador desde su detalle. Una petición sin la cabecera ''X-API-Key'' o con una clave que no vale recibe ''401'', sin cuerpo. La fábrica es la de la clave: el pedido se hace a su nombre y solo cancela los suyos.
+  * **El pedido comprueba en orden**: los plazos, la dirección de entrega si no es ''null'' (que tenga sus cuatro datos y que el municipio exista y sea de esa provincia) y, línea a línea, que el material existe y no está retirado, que la cantidad es mayor que cero y que hay stock de ese material; por último, que el transporte calcula el envío. Responde con el primer motivo que falla y no crea nada.
+  * **Lo repetido no se hace dos veces**: una ''transferencia.recibida'' con el mismo ''id'' no se apunta dos veces, una ''factura.emitida'' con el mismo ''numero'' no se guarda dos veces y un ''pedido.estado'' con el estado y el subestado que ya tiene la compra no cambia nada.
+  * **Transferencia que no es de un pedido**: si su concepto no es el número de un pedido con algo por pagar, no se apunta en ninguno; el trabajador la mira en el banco.
+  * **Del transporte, solo ''ENVIADO'' y ''ENTREGADO'' cambian el pedido**: los demás estados y los cambios de subestado solo cambian la compra, que se busca por ''cifVendedor'' y ''pedido''. El subestado va en la expedición cuyo número de seguimiento lleva delante.
+  * **Aviso a la fábrica**: ''pedido.estado'' se publica en cada cambio de estado del pedido, también ''CANCELADO'' aunque lo haya pedido ella, y ''factura.emitida'', una vez, al confirmarlo. Van a la cola con el CIF con el que se registró, haya hecho el pedido por la web o por la API. Al crear el pedido no se publica nada, y ''subestado'' va siempre a ''null''.
+
+===== Requisitos no funcionales =====
+
+Los de todas las aplicaciones están en [[clase:daw:daw-proyecto:aplicaciones:requisitos-no-funcionales|requisitos no funcionales]].
