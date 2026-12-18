@@ -1,0 +1,41 @@
+====== Requisitos no funcionales ======
+
+Lo técnico que comparten las cinco aplicaciones de los alumnos: de qué piezas se compone cada una y cómo se hace. La página de cada aplicación cuenta el negocio y remite aquí para todo esto.
+
+===== Las piezas de cada aplicación =====
+
+Cada aplicación son tres contenedores, los que levanta el ''compose.yaml'' del repositorio de despliegue ([[clase:daw:daw-proyecto:tema07|tema 7]]):
+
+<uml>
+left to right direction
+actor "Cliente\ny trabajador" as usuario
+rectangle "Otras aplicaciones" as otras
+queue "RabbitMQ\nde la clase" as rabbit
+rectangle "Aplicación" {
+  node "nginx\n(frontend Angular)" as nginx
+  node "Servidor Java\n(backend Spring Boot)" as java
+  database "MariaDB" as db
+}
+usuario --> nginx : usan las pantallas
+otras --> nginx : llaman a su API
+nginx --> java : /api
+java --> db
+java --> otras : llama a su API
+java -- rabbit : lee y publica mensajes
+</uml>
+
+  * **nginx**: sirve el frontend en Angular (lo que genera ''ng build'') y pasa al servidor Java las peticiones de ''/api''. Es la única pieza a la que se llega desde fuera, también las otras aplicaciones que llaman a su API.
+  * **Servidor Java**: el backend en Spring Boot, con toda la lógica de negocio. Es el único que habla con la base de datos, con la API de las otras aplicaciones y con RabbitMQ.
+  * **Base de datos**: MariaDB, con el esquema creado con Flyway.
+
+===== Requisitos =====
+
+  * Frontend en Angular con Angular Material.
+  * Backend en Spring Boot con MariaDB y Flyway, siguiendo lo visto en DWS: [[https://cesguiro.es/doku.php/clase/daw/dws/arquitecturas|arquitectura limpia]], [[https://cesguiro.es/doku.php/clase/daw/dws/api_first|API first con OpenAPI]], [[https://cesguiro.es/doku.php/clase/daw/dws/jwt|login con JWT]] y [[https://cesguiro.es/doku.php/clase/daw/dws/validacion|validación]].
+  * El panel solo es accesible para los trabajadores.
+  * La API que expone cada aplicación solo responde a quien manda una API key válida en la cabecera ''X-API-Key''. Lo que es público, como el cálculo de envíos del transporte, lo dice la página de la aplicación.
+  * Lo que no hace falta guardar no se guarda: el CVV de la tarjeta, la tienda lo manda a VISA al cobrar y no lo guarda nunca.
+  * Todo lo que se valida en el formulario se valida también en el backend.
+  * Tests unitarios y de arquitectura en ''mvn package'', de API en ''npm run test:api'' y E2E en ''npm run test:e2e'' ([[clase:daw:daw-proyecto:tema06|tema 6]]).
+  * Desplegada en el servidor del instituto, en ''%%http://<alumno>.daw.cip.fpmislata.com%%'', con el repositorio ''<proyecto>-devops'' del [[clase:daw:daw-proyecto:tema07|tema 7]]. Todo va por ''http'', sin ''https'', porque es una red interna. Lo que no está desplegado no existe.
+  * Hecha con un arnés de agentes, que se evalúa pero no tiene por qué ser el de clase ([[clase:daw:daw-proyecto:tema08|tema 8]]): todo lo que se pueda automatizar, se automatiza, con scripts, skills y agentes.

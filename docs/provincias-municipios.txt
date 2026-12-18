@@ -1,0 +1,165 @@
+====== Comunidades, provincias y municipios ======
+
+La tienda, la fábrica, los proveedores y el transporte guardan sus direcciones con un **municipio de una tabla**, no escrito a mano: el transporte calcula la ruta con el municipio de recogida y el de entrega, y esas direcciones le llegan de la fábrica y de los proveedores, y a la fábrica, de la tienda. Si cada uno escribiera «Valencia», «València» o «valencia», no se entenderían. Por eso las cuatro tienen las mismas tres tablas, con la misma clave: **el código del INE**.
+
+===== Las tres tablas =====
+
+  * **Comunidad autónoma**: su código del INE (2 cifras, ''10'') y su nombre (''Comunitat Valenciana'').
+  * **Provincia**: su código del INE (2 cifras, ''46''), su nombre (''Valencia/València'') y la comunidad a la que pertenece.
+  * **Municipio**: su código del INE (5 cifras: las 2 de su provincia y 3 más, ''46250'') y su nombre (''València''). Pertenece a una provincia, la de las dos primeras cifras.
+
+<uml>
+hide circle
+hide methods
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+class ComunidadAutonoma {
+  codigo : String
+  nombre : String
+}
+class Provincia {
+  codigo : String
+  nombre : String
+  comunidadAutonomaCodigo : String
+}
+class Municipio {
+  codigo : String
+  nombre : String
+  provinciaCodigo : String
+}
+
+ComunidadAutonoma "1" -- "*" Provincia
+Provincia "1" -- "*" Municipio
+</uml>
+
+<note important>
+**El código es una cadena, no un número.** Lleva ceros delante (''01'' es Araba/Álava, ''03014'' es Alacant/Alicante): guardado como número, ''03014'' pasa a ser ''3014'' y ya no coincide con el de las otras aplicaciones. Tampoco se genera: es el del INE.
+</note>
+
+Los nombres son los del INE, tal cual: ''València'', ''Coruña, A'', ''Palmas de Gran Canaria, Las''.
+
+**Un municipio se identifica siempre por su código, nunca por su nombre**: en las tablas, en las claves ajenas y en los JSON de integración, también cuando es un sitio de una ruta (''30030'', no ''Murcia''). El nombre solo sale en pantalla. Y solo hay municipios: ni localidades ni poblaciones.
+
+===== Una dirección =====
+
+Una dirección tiene tres datos:
+
+  * **Dirección**: la calle y el número, como texto (''C/ del Mueble 12'').
+  * **Código postal**: texto de 5 cifras (''30510'').
+  * **Municipio**: la clave ajena a la tabla de municipios (''30043'', Yecla). La provincia no se guarda: es la del municipio.
+
+En pantalla se enseña así: «C/ del Mueble 12, 30510 Yecla (Murcia)».
+
+En los formularios, **primero se elige la provincia y luego el municipio**: el desplegable de municipios está vacío hasta que se elige la provincia, y entonces solo tiene los de esa provincia. La comunidad autónoma no se elige.
+
+En los JSON de integración, la dirección lleva los dos códigos, y el municipio tiene que ser de esa provincia:
+
+<sxh javascript>
+{
+  "direccion": "C/ del Mueble 12",
+  "codigoPostal": "30510",
+  "provincia": "30",     // Murcia
+  "municipio": "30043"   // Yecla
+}
+</sxh>
+
+===== Mantenimiento =====
+
+El trabajador tiene el CRUD de las tres tablas, en el panel de cada aplicación:
+
+  * **Dar de alta**: con su código del INE, su nombre y, la provincia, su comunidad; el municipio se da de alta desde su provincia.
+  * **Modificar**: solo el nombre y, en la provincia, la comunidad. El código no se cambia, porque es la clave, y la provincia de un municipio tampoco, porque va en su código.
+  * **Borrar**: una comunidad solo si no tiene provincias, una provincia solo si no tiene municipios y un municipio solo si ninguna dirección lo usa.
+
+===== Los datos: carga con Flyway =====
+
+Las tablas no se rellenan a mano: las carga la **migración de Flyway** que las crea, con un ''INSERT'' por cada fila de estos tres CSV, que son los del INE a 1 de enero de 2026. Cada uno se descarga pulsando su nombre.
+
+<file - comunidades.csv>
+codigo,nombre
+01,Andalucía
+02,Aragón
+03,"Asturias, Principado de"
+04,"Balears, Illes"
+05,Canarias
+06,Cantabria
+07,Castilla y León
+08,Castilla - La Mancha
+09,Cataluña
+10,Comunitat Valenciana
+11,Extremadura
+12,Galicia
+13,"Madrid, Comunidad de"
+14,"Murcia, Región de"
+15,"Navarra, Comunidad Foral de"
+16,País Vasco
+17,"Rioja, La"
+18,Ceuta
+19,Melilla
+</file>
+
+<file - provincias.csv>
+codigo,nombre,codigo_comunidad
+01,Araba/Álava,16
+02,Albacete,08
+03,Alicante/Alacant,10
+04,Almería,01
+05,Ávila,07
+06,Badajoz,11
+07,"Balears, Illes",04
+08,Barcelona,09
+09,Burgos,07
+10,Cáceres,11
+11,Cádiz,01
+12,Castellón/Castelló,10
+13,Ciudad Real,08
+14,Córdoba,01
+15,"Coruña, A",12
+16,Cuenca,08
+17,Girona,09
+18,Granada,01
+19,Guadalajara,08
+20,Gipuzkoa,16
+21,Huelva,01
+22,Huesca,02
+23,Jaén,01
+24,León,07
+25,Lleida,09
+26,"Rioja, La",17
+27,Lugo,12
+28,Madrid,13
+29,Málaga,01
+30,Murcia,14
+31,Navarra,15
+32,Ourense,12
+33,Asturias,03
+34,Palencia,07
+35,"Palmas, Las",05
+36,Pontevedra,12
+37,Salamanca,07
+38,Santa Cruz de Tenerife,05
+39,Cantabria,06
+40,Segovia,07
+41,Sevilla,01
+42,Soria,07
+43,Tarragona,09
+44,Teruel,02
+45,Toledo,08
+46,Valencia/València,10
+47,Valladolid,07
+48,Bizkaia,16
+49,Zamora,07
+50,Zaragoza,02
+51,Ceuta,18
+52,Melilla,19
+</file>
+
+Los 8.132 municipios van en un fichero aparte, que se descarga pulsándolo: {{:clase:daw:daw-proyecto:aplicaciones:municipios.zip|municipios.zip}} (dentro, ''municipios.csv'').
+
+Más información:
+
+  * [[https://www.ine.es/daco/daco42/codmun/codmun00i.htm|Códigos del INE]]: la relación de municipios de cada año y los códigos de las comunidades y las provincias, de donde salen estos CSV.
