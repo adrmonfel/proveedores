@@ -1,0 +1,125 @@
+@use 'sass:map';
+
+// Los System Tokens de Material (--mat-sys-*) con los valores de nuestros tokens (--mlt-sys-*).
+// Lo aplica styles.scss con mat.theme-overrides, justo detrás de mat.theme.
+
+$_colores: (
+  primary: var(--mlt-sys-color-principal-4),
+  on-primary: var(--mlt-sys-color-blanco-9),
+  primary-container: var(--mlt-sys-color-principal-9),
+  on-primary-container: var(--mlt-sys-color-principal-3),
+  primary-fixed: var(--mlt-sys-color-principal-9),
+  primary-fixed-dim: var(--mlt-sys-color-principal-8),
+  on-primary-fixed: var(--mlt-sys-color-principal-1),
+  on-primary-fixed-variant: var(--mlt-sys-color-principal-3),
+  inverse-primary: var(--mlt-sys-color-principal-8),
+  surface-tint: var(--mlt-sys-color-principal-4),
+
+  secondary: var(--mlt-sys-color-alternativo-4),
+  on-secondary: var(--mlt-sys-color-blanco-9),
+  secondary-container: var(--mlt-sys-color-alternativo-9),
+  on-secondary-container: var(--mlt-sys-color-alternativo-3),
+  secondary-fixed: var(--mlt-sys-color-alternativo-9),
+  secondary-fixed-dim: var(--mlt-sys-color-alternativo-8),
+  on-secondary-fixed: var(--mlt-sys-color-alternativo-1),
+  on-secondary-fixed-variant: var(--mlt-sys-color-alternativo-3),
+
+  tertiary: var(--mlt-sys-color-destacado-4),
+  on-tertiary: var(--mlt-sys-color-blanco-9),
+  tertiary-container: var(--mlt-sys-color-destacado-9),
+  on-tertiary-container: var(--mlt-sys-color-destacado-3),
+  tertiary-fixed: var(--mlt-sys-color-destacado-9),
+  tertiary-fixed-dim: var(--mlt-sys-color-destacado-8),
+  on-tertiary-fixed: var(--mlt-sys-color-destacado-1),
+  on-tertiary-fixed-variant: var(--mlt-sys-color-destacado-3),
+
+  error: var(--mlt-sys-color-peligroso-4),
+  on-error: var(--mlt-sys-color-blanco-9),
+  error-container: var(--mlt-sys-color-peligroso-9),
+  on-error-container: var(--mlt-sys-color-peligroso-3),
+
+  background: var(--mlt-sys-color-blanco-7),
+  on-background: var(--mlt-sys-color-gris-1),
+  surface: var(--mlt-sys-color-blanco-7),
+  on-surface: var(--mlt-sys-color-gris-1),
+  surface-variant: var(--mlt-sys-color-gris-azulado-9),
+  on-surface-variant: var(--mlt-sys-color-gris-azulado-3),
+  surface-dim: var(--mlt-sys-color-blanco-1),
+  surface-bright: var(--mlt-sys-color-blanco-7),
+  surface-container-lowest: var(--mlt-sys-color-blanco-9),
+  surface-container-low: var(--mlt-sys-color-blanco-6),
+  surface-container: var(--mlt-sys-color-blanco-4),
+  surface-container-high: var(--mlt-sys-color-blanco-3),
+  surface-container-highest: var(--mlt-sys-color-blanco-2),
+  inverse-surface: var(--mlt-sys-color-gris-2),
+  inverse-on-surface: var(--mlt-sys-color-blanco-5),
+  outline: var(--mlt-sys-color-gris-azulado-5),
+  outline-variant: var(--mlt-sys-color-gris-azulado-8),
+
+  // El velo de los diálogos y las sombras son siempre negros.
+  scrim: #000,
+  shadow: #000,
+);
+
+$_esquinas: (
+  corner-extra-small: var(--mlt-sys-border-radius-1),
+  corner-extra-small-top: var(--mlt-sys-border-radius-1) var(--mlt-sys-border-radius-1) 0 0,
+  corner-small: var(--mlt-sys-border-radius-2),
+  corner-medium: var(--mlt-sys-border-radius-3),
+  corner-large: var(--mlt-sys-border-radius-4),
+  corner-large-top: var(--mlt-sys-border-radius-4) var(--mlt-sys-border-radius-4) 0 0,
+  corner-large-end: 0 var(--mlt-sys-border-radius-4) var(--mlt-sys-border-radius-4) 0,
+  corner-large-start: var(--mlt-sys-border-radius-4) 0 0 var(--mlt-sys-border-radius-4),
+  corner-extra-large: var(--mlt-sys-border-radius-5),
+  corner-extra-large-top: var(--mlt-sys-border-radius-5) var(--mlt-sys-border-radius-5) 0 0,
+  corner-full: var(--mlt-sys-border-radius-6),
+);
+
+$_sombras: (
+  level0: var(--mlt-sys-box-shadow-0),
+  level1: var(--mlt-sys-box-shadow-1),
+  level2: var(--mlt-sys-box-shadow-2),
+  level3: var(--mlt-sys-box-shadow-3),
+  level4: var(--mlt-sys-box-shadow-4),
+  level5: var(--mlt-sys-box-shadow-5),
+);
+
+// Qué --mlt-sys-font-size-* usa cada texto de Material.
+$_tamanyos: (
+  display-large: 11,
+  display-medium: 10,
+  display-small: 9,
+  headline-large: 8,
+  headline-medium: 7,
+  headline-small: 6,
+  title-large: 5,
+  title-medium: 4,
+  title-small: 3,
+  body-large: 4,
+  body-medium: 3,
+  body-small: 2,
+  label-large: 3,
+  label-medium: 2,
+  label-small: 1,
+);
+
+// De cada texto cambian la letra y el tamaño; el grosor y el interlineado son los de Material.
+// Él guarda además los cuatro juntos en un token, que hay que rehacer para que los use.
+$_tipografia: ();
+@each $texto, $tamanyo in $_tamanyos {
+  $token: '--mat-sys-#{$texto}';
+  $_tipografia: map.merge(
+    $_tipografia,
+    (
+      #{$texto}: var(#{$token}-weight)
+        var(#{$token}-size)
+        #{'/'}
+        var(#{$token}-line-height)
+        var(#{$token}-font),
+      #{$texto}-font: var(--mlt-sys-font-default),
+      #{$texto}-size: var(--mlt-sys-font-size-#{$tamanyo})
+    )
+  );
+}
+
+$sistema-material: map.merge(map.merge($_colores, $_tipografia), map.merge($_esquinas, $_sombras));

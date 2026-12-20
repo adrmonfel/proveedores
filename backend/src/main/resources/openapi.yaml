@@ -1,0 +1,223 @@
+openapi: 3.0.3
+info:
+  title: API de proveedores
+  description: API de la aplicación de proveedores de Mestral Fusta.
+  version: 0.0.1
+servers:
+  - url: /
+tags:
+  - name: Comunidades
+    description: Comunidades autónomas del INE.
+  - name: Provincias
+    description: Provincias del INE.
+  - name: Municipios
+    description: Municipios del INE.
+
+paths:
+  /api/comunidades:
+    get:
+      tags: [Comunidades]
+      operationId: listarComunidades
+      summary: Lista todas las comunidades autónomas, ordenadas por nombre.
+      responses:
+        '200':
+          description: Las comunidades autónomas, ordenadas por nombre.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ComunidadResponse'
+
+  /api/comunidades/{codigo}/provincias:
+    get:
+      tags: [Provincias]
+      operationId: listarProvincias
+      summary: Lista las provincias de una comunidad autónoma, ordenadas por nombre.
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          description: Código de la comunidad autónoma en el INE, de dos cifras.
+          schema:
+            type: string
+            pattern: '^[0-9]{2}$'
+            x-pattern-message: El código de comunidad autónoma son dos cifras
+          example: '10'
+      responses:
+        '200':
+          description: Las provincias de la comunidad autónoma, ordenadas por nombre.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProvinciaResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /api/provincias/{codigo}/municipios:
+    get:
+      tags: [Municipios]
+      operationId: listarMunicipios
+      summary: Lista los municipios de una provincia, ordenados por nombre.
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          description: Código de la provincia en el INE, de dos cifras.
+          schema:
+            type: string
+            pattern: '^[0-9]{2}$'
+            x-pattern-message: El código de provincia son dos cifras
+          example: '46'
+      responses:
+        '200':
+          description: Los municipios de la provincia, ordenados por nombre.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MunicipioResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /api/municipios/{codigo}:
+    get:
+      tags: [Municipios]
+      operationId: buscarMunicipio
+      summary: Busca un municipio y dice de qué provincia y de qué comunidad autónoma es.
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          description: Código del municipio en el INE, de cinco cifras.
+          schema:
+            type: string
+            pattern: '^[0-9]{5}$'
+            x-pattern-message: El código de municipio son cinco cifras
+          example: '46250'
+      responses:
+        '200':
+          description: El municipio, con los códigos de su provincia y de su comunidad autónoma.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipioDetalleResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+components:
+  responses:
+    PeticionNoValida:
+      description: Algún dato de la petición no tiene el formato correcto. `errors` dice cuáles.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+    NoEncontrado:
+      description: No existe lo que se pide. `detail` dice qué.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+
+  schemas:
+    ComunidadResponse:
+      description: Una comunidad autónoma.
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          type: string
+          description: Código de la comunidad autónoma en el INE, de dos cifras.
+          example: '10'
+        nombre:
+          type: string
+          description: Nombre de la comunidad autónoma en el INE.
+          example: Comunitat Valenciana
+
+    ProvinciaResponse:
+      description: Una provincia.
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          type: string
+          description: Código de la provincia en el INE, de dos cifras.
+          example: '46'
+        nombre:
+          type: string
+          description: Nombre de la provincia en el INE.
+          example: Valencia/València
+
+    MunicipioResponse:
+      description: Un municipio.
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          type: string
+          description: Código del municipio en el INE, de cinco cifras. Las dos primeras son las de su provincia.
+          example: '46250'
+        nombre:
+          type: string
+          description: Nombre del municipio en el INE.
+          example: València
+
+    MunicipioDetalleResponse:
+      description: Un municipio, con los códigos de su provincia y de su comunidad autónoma.
+      type: object
+      required: [codigo, nombre, provincia, comunidad]
+      properties:
+        codigo:
+          type: string
+          description: Código del municipio en el INE, de cinco cifras. Las dos primeras son las de su provincia.
+          example: '46250'
+        nombre:
+          type: string
+          description: Nombre del municipio en el INE.
+          example: València
+        provincia:
+          type: string
+          description: Código de su provincia en el INE, de dos cifras.
+          example: '46'
+        comunidad:
+          type: string
+          description: Código de su comunidad autónoma en el INE, de dos cifras.
+          example: '10'
+
+    Problema:
+      description: Formato de todos los errores de la API (ProblemDetail, RFC 9457).
+      type: object
+      required: [title, status]
+      properties:
+        title:
+          type: string
+          description: Resumen del error.
+          example: Petición no válida
+        status:
+          type: integer
+          format: int32
+          description: Código HTTP de la respuesta.
+          example: 400
+        detail:
+          type: string
+          description: Explicación de este error en concreto.
+        instance:
+          type: string
+          format: uri-reference
+          description: Ruta de la petición que ha dado el error.
+        errors:
+          type: array
+          description: Un texto por cada dato con el formato incorrecto. Solo sale en los 400.
+          items:
+            type: string
+          example: ['codigo: El código de provincia son dos cifras']

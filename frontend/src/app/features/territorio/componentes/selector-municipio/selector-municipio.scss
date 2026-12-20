@@ -1,0 +1,24 @@
+:host {
+  display: block;
+}
+
+// Uno al lado del otro, o uno debajo del otro si no caben.
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--mlt-sys-padding-2) var(--mlt-sys-padding-4);
+}
+
+.carga-fallida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mlt-sys-padding-2) var(--mlt-sys-padding-4);
+  margin-top: var(--mlt-sys-padding-2);
+
+  p {
+    margin: 0;
+    font-size: var(--mlt-sys-font-size-3);
+    color: var(--mlt-sys-color-peligroso-4);
+  }
+}

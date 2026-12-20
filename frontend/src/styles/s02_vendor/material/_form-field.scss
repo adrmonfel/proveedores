@@ -1,0 +1,12 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.form-field-overrides(
+    (
+      filled-container-shape: var(--mlt-sys-border-radius-1),
+      filled-container-color: var(--mlt-sys-color-gris-azulado-9),
+      outlined-container-shape: var(--mlt-sys-border-radius-1),
+      outlined-outline-color: var(--mlt-sys-color-gris-azulado-5),
+    )
+  );
+}

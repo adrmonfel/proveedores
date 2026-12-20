@@ -1,9 +1,14 @@
 # Proveedores (Mestral Fusta)
+Lee `agents.config.json`: dice cómo es este proyecto (repositorio, wiki, planes).
+
 Aplicación de proveedores del proyecto de 2º DAW: vende materiales a fábricas de muebles. La empresa se llama Mestral Fusta y sus números de documento empiezan por MF-; en `docs/enunciado-proveedores.txt` aparece como «Maderas del Turia», con MT-. Backend Spring Boot en `backend/`, frontend Angular en `frontend/`.
 
 ## Órdenes
-- Backend: `cd backend && ./mvnw spring-boot:run`. Compilar y probar: `./mvnw package`.
-- Frontend: `cd frontend && npx ng serve`.
+- Aplicación, desde la raíz y con Git Bash: `./devops-desktop.sh deploy`, `undeploy`, `status`, `log` y `delete-db`.
+- Tests del backend, sin base de datos: `cd backend && ./mvnw test`.
+- Tests del frontend: `cd frontend && npx ng test --watch=false`.
+- Tests de API y e2e, con la aplicación arrancada: `cd tests && npm run test:api` y `npm run test:e2e`.
+- Tipos del contrato, al cambiar `openapi.yaml` sin hacer `deploy`: `cd frontend && npm run api:tipos`.
 - Paquetes del frontend: con `npm install`, nunca con `ng add` ni `ng update`, que fallan con esta versión de npm. Si un paquete trae scripts de instalación, se aprueban con `npm approve-scripts`.
 
 ## Límites

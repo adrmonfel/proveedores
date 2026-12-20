@@ -1,0 +1,23 @@
+@use 'sass:list';
+@use 'sass:map';
+@use '../s01_utilities' as u;
+
+// Los tokens de sistema. Los valores no se ponen aquí, sino en s01_utilities/_variables.scss.
+:root {
+  @each $gama, $tonos in u.$colores {
+    @include u.tokens-numerados('color-#{$gama}', $tonos);
+  }
+
+  @each $uso, $gama in u.$colores-semanticos {
+    @for $i from 1 through list.length(map.get(u.$colores, $gama)) {
+      --mlt-sys-color-#{$uso}-#{$i}: var(--mlt-sys-color-#{$gama}-#{$i});
+    }
+  }
+
+  --mlt-sys-font-default: #{u.$familia-sans};
+
+  @include u.tokens-numerados('font-size', u.$font-sizes);
+  @include u.tokens-numerados('padding', u.$paddings, $desde: 0);
+  @include u.tokens-numerados('border-radius', u.$border-radius);
+  @include u.tokens-numerados('box-shadow', u.$box-shadows, $desde: 0);
+}

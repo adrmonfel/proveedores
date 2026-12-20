@@ -1,0 +1,16 @@
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: proveedores
+      MARIADB_USER: ${DB_USER:-proveedores}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-proveedores}
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD:-proveedores}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - ./tmp/db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30

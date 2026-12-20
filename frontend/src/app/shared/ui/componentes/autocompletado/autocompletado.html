@@ -1,0 +1,32 @@
+<mat-form-field>
+  <mat-label>{{ etiqueta() }}</mat-label>
+  <input
+    #campo
+    matInput
+    type="text"
+    [matAutocomplete]="lista"
+    [value]="texto()"
+    [disabled]="disabled()"
+    [required]="required()"
+    (input)="escribir(campo.value)"
+    (keydown.enter)="terminarDeEscribir()"
+    (keydown.tab)="cerrarPanel()"
+    (keydown.shift.tab)="cerrarPanel()"
+    (blur)="alPerderElFoco()"
+  />
+  <mat-autocomplete
+    #lista="matAutocomplete"
+    [displayWith]="nombreDe"
+    (closed)="alCerrar(campo.matches(':focus'))"
+    (optionSelected)="value.set($event.option.value)"
+  >
+    @for (opcion of opcionesFiltradas(); track opcion.codigo) {
+      <mat-option [value]="opcion.codigo">{{ opcion.nombre }}</mat-option>
+    }
+  </mat-autocomplete>
+  @if (mensajeError(); as mensaje) {
+    <mat-error>{{ mensaje }}</mat-error>
+  } @else {
+    <mat-hint>{{ cargando() ? 'Cargando…' : 'Escribe para buscar' }}</mat-hint>
+  }
+</mat-form-field>

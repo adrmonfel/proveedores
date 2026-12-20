@@ -1,0 +1,12 @@
+<div class="l-pagina">
+  <h1>Elegir un municipio</h1>
+  <form [formRoot]="campos">
+    <mlt-selector-municipio [formField]="campos.municipio" />
+    <div class="l-acciones">
+      <button matButton="filled" type="submit">Aceptar</button>
+      <button matButton="outlined" type="button" (click)="cancelar()">Cancelar</button>
+      <button matButton="outlined" type="button" (click)="limpiar()">Limpiar</button>
+    </div>
+  </form>
+  <p role="status">{{ textoAceptado() }}</p>
+</div>

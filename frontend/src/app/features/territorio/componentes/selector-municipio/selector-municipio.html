@@ -1,0 +1,33 @@
+<div class="campos">
+  <mlt-autocompletado
+    [formField]="campos.comunidad"
+    [opciones]="comunidades()"
+    [cargando]="recursoComunidades.isLoading()"
+    etiqueta="Comunidad autónoma"
+    mensajeNoEstaEnLaLista="Elige una comunidad autónoma de la lista"
+  />
+  <mlt-autocompletado
+    [formField]="campos.provincia"
+    [opciones]="provincias()"
+    [cargando]="recursoProvincias.isLoading()"
+    etiqueta="Provincia"
+    mensajeNoEstaEnLaLista="Elige una provincia de la lista"
+  />
+  <mlt-autocompletado
+    [formField]="campos.municipio"
+    [opciones]="municipios()"
+    [cargando]="recursoMunicipios.isLoading()"
+    etiqueta="Municipio"
+    mensajeNoEstaEnLaLista="Elige un municipio de la lista"
+  />
+</div>
+@if (cargasFallidas().length > 0) {
+  <div class="carga-fallida">
+    <div role="alert">
+      @for (mensaje of erroresDeCarga(); track $index) {
+        <p>{{ mensaje }}</p>
+      }
+    </div>
+    <button matButton="outlined" type="button" (click)="reintentar()">Reintentar</button>
+  </div>
+}

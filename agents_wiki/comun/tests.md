@@ -1,0 +1,53 @@
+---
+description: Qué tests hay, dónde va cada uno y qué necesita, y cómo se escriben los de API y los e2e de Playwright
+---
+
+# Tests
+
+Las órdenes para lanzarlos están en `/AGENTS.md`.
+
+| Tests | Dónde van | Qué necesitan | Qué prueban |
+|---|---|---|---|
+| Backend | `/backend/src/test/`, en el paquete de lo que prueban | Solo Java: ni Docker ni base de datos | Cada clase por separado, los controllers con `@WebMvcTest`, la arquitectura y el SQL de la migración |
+| Frontend | Junto a lo que prueban, en un `.spec.ts` | Solo sus paquetes: simulan las peticiones | Los servicios, los componentes y las páginas |
+| API | `/tests/api/` | La aplicación arrancada | Lo que depende de la base de datos real: que la migración se ha ejecutado, las consultas de los `DaoImpl`, que ningún test del backend ejecuta, el orden de las listas y los errores |
+| e2e | `/tests/e2e/<funcionalidad>/` | La aplicación arrancada y Chromium | Lo que hace el usuario, en un navegador de verdad |
+
+- El porqué de este reparto es el ADR-04 de [ADR.md](ADR.md).
+- `deploy` lanza los del backend al compilar: si uno falla, no arranca nada. Entre ellos está `SinClaudeMdTest`, que falla si hay un `CLAUDE.md` en el repositorio.
+- Cómo se escriben los del backend está en su [arquitectura](../back/arquitectura.md#los-tests-que-lo-vigilan), y los del frontend, en la [suya](../front/arquitectura.md#tests).
+
+## La carpeta `tests/`
+
+Los de API y los e2e usan Playwright. Son los proyectos `api` y `e2e` de `/tests/playwright.config.ts`.
+
+- **No arrancan la aplicación**: antes hay que hacer [`deploy`](compilar-y-arrancar.md).
+- **Van al puerto del frontend**, el del `.env` del worktree o el 4200. Los de API también, a través de su proxy.
+- **Chromium se instala una vez en cada ordenador**: `npx playwright install chromium`, en `tests/`.
+- Los de API importan `test` y `expect` de `@playwright/test`. No consultan la base de datos: solo miran lo que responde la API.
+
+## Escribir un e2e
+
+Cada test son dos ficheros con el mismo nombre, `t-NNN-<qué prueba>`: el `.desc.md`, con los pasos, lo que se espera en cada uno y los avisos, y el `.spec.ts`, con un `test.step` por paso. `t-001-elegir-municipio` sirve de ejemplo.
+
+1. **Recorrer la página** con el skill `playwright-cli` y apuntar los roles y los nombres que se ven. No se sacan del código.
+2. **Escribir el `.desc.md`**, y con él, el `.spec.ts`.
+3. **Verlo fallar**: romper en la aplicación lo que comprueba, lanzarlo y dejarla como estaba. Un test que no falla entonces no comprueba nada.
+
+Reglas:
+
+- **`test` y `expect` se importan de `e2e/_support/test`**, no de `@playwright/test`. Así el test falla también si el navegador da un `console.error`, un error sin capturar o una respuesta 5xx.
+- **Los elementos se buscan, en este orden, con** `getByRole`, `getByLabel`, `getByText` y `getByTestId`. Nunca por una clase CSS ni con `nth()`.
+- **Las esperas las hacen las aserciones** (`await expect(…)`), nunca `waitForTimeout`.
+- **Si la aplicación está mal, se arregla la aplicación.** No se usa `test.skip` ni `test.fixme`, ni se quita o se relaja una aserción.
+- Cada test abre la página y no depende de otro.
+
+### Lo que conviene saber
+
+- **Un 4xx también hace fallar el test**, porque Chromium lo escribe en la consola como error. Los 4xx se prueban en los de API, y cómo los enseña la pantalla, en los del frontend.
+- **La lista abierta de un autocompletado tapa los botones de debajo.** Antes de pulsarlos hay que elegir una opción o pulsar fuera, por ejemplo en el título.
+- **La lista se filtra unos milisegundos después de escribir.** Se comprueba entera con `toHaveText([…])`, que espera, y no leyéndola una vez.
+- **Un nombre encaja también si es parte de otro**: «València» está en «Valencia/València», y «Murcia» y «Madrid», en el nombre de su comunidad. Para encontrar solo el que se busca hace falta `exact: true`.
+- **Con el campo vacío, su etiqueta puede recibir el clic.** La de «Comunidad autónoma» es tan larga que ocupa el centro del campo, y Playwright no puede pulsar el `combobox`. Se pulsa la etiqueta, con `getByText` y `exact: true`, como en `t-006-salir-sin-elegir`. Con `fill()` no pasa.
+- **Que la URL no ha cambiado se comprueba otra vez tras recargar**: cambia un poco después del clic, y mirarla enseguida podría no verlo.
+- **Lo que jsdom no puede probar va en un e2e**, como salir de un campo con un clic fuera (`t-006-salir-sin-elegir`).

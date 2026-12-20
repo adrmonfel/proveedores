@@ -1,0 +1,7 @@
+// Los botones de un formulario, en fila. Si no caben, pasan a la línea siguiente.
+.l-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mlt-sys-padding-2);
+  margin-top: var(--mlt-sys-padding-4);
+}

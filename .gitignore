@@ -27,6 +27,15 @@ replay_pid*
 node_modules/
 dist/
 .angular/
+
+# Datos y configuración de cada worktree
+tmp/
+.env
+
+# Informes de Playwright
+tests/test-results/
+tests/playwright-report/
+
 # >>> agent-kit (lo gestiona agent-kit-install.sh, no editar) >>>
 /.claude/skills/angular-developer
 /.claude/skills/angular-material-developer

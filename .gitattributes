@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# Siempre con saltos de línea LF: un script con CRLF no arranca en bash
+*.sh text eol=lf
+*.sql text eol=lf
+*.csv text eol=lf
+# Lo genera npm run api:tipos con LF: sin esta línea, tras un checkout en CRLF saldría como modificado
+frontend/src/app/api/esquema.d.ts text eol=lf

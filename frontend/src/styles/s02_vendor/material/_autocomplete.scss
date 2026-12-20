@@ -1,0 +1,11 @@
+@use '@angular/material' as mat;
+
+// El panel con la lista de opciones.
+html {
+  @include mat.autocomplete-overrides(
+    (
+      background-color: var(--mlt-sys-color-blanco-4),
+      container-shape: var(--mlt-sys-border-radius-1),
+    )
+  );
+}

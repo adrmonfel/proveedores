@@ -1,0 +1,15 @@
+{
+  "name": "tests",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=e2e"
+  },
+  "private": true,
+  "packageManager": "npm@11.19.0",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5"
+  }
+}

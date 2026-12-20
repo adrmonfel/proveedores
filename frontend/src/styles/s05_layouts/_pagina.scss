@@ -1,0 +1,6 @@
+// El contenido de una página, dentro del marco: centrado y con un ancho cómodo de leer.
+.l-pagina {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--mlt-sys-padding-4);
+}

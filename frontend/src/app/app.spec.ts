@@ -1,18 +1,56 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { App } from './app';
+import { appConfig } from './app.config';
 
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: appConfig.providers });
   });
 
-  it('should create the app', () => {
+  it('no pinta nada por su cuenta: el marco lo pone la ruta', async () => {
     const fixture = TestBed.createComponent(App);
-    expect(fixture.componentInstance).toBeTruthy();
+    await fixture.whenStable();
+
+    const pagina: HTMLElement = fixture.nativeElement;
+    expect(pagina.textContent?.trim()).toBe('');
+    expect(pagina.querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('al entrar lleva a /territorios, dentro del marco con el nombre de la empresa', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
+    // Con la petición pendiente, whenStable() no termina: tick() solo la lanza.
+    TestBed.tick();
+    TestBed.inject(HttpTestingController).expectOne('/api/comunidades').flush([]);
+    await fixture.whenStable();
+
+    const pagina: HTMLElement = fixture.nativeElement;
+    expect(TestBed.inject(Router).url).toBe('/territorios');
+    expect(TestBed.inject(Title).getTitle()).toBe('Elegir un municipio - Mestral Fusta');
+    expect(pagina.querySelector('main h1')?.textContent).toBe('Elegir un municipio');
+    expect(pagina.querySelector('header')?.textContent?.trim()).toBe('Mestral Fusta');
+    expect(pagina.querySelector('main')).not.toBeNull();
+  });
+
+  it('escribe las fechas en español y el dinero en euros', async () => {
+    @Component({
+      imports: [CurrencyPipe, DatePipe],
+      template: `{{ 12345.6 | currency }} · {{ fecha | date: 'd MMMM' }}`,
+    })
+    class Muestra {
+      protected readonly fecha = new Date(2026, 0, 5);
+    }
+
+    const fixture = TestBed.createComponent(Muestra);
+    await fixture.whenStable();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent?.replace(/\u00a0/g, ' ');
+    expect(texto).toBe('12.345,60 € · 5 enero');
   });
 });

@@ -1,17 +1,25 @@
 @use '@angular/material' as mat;
+@use 'styles/s01_utilities' as u;
+@use 'styles/s02_vendor' as vendor;
+@use 'styles/s03_base';
+@use 'styles/s04_components';
+@use 'styles/s05_layouts';
+@use 'styles/s06_global';
 
 html {
   color-scheme: light;
-  @include mat.theme((
-    color: mat.$azure-palette,
-    typography: Roboto,
-    density: 0
-  ));
-}
 
-body {
-  margin: 0;
-  font-family: Roboto, "Helvetica Neue", sans-serif;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  // mat.theme obliga a darle una paleta, pero mat.theme-overrides pone encima nuestros colores.
+  // Los colores se cambian en styles/s01_utilities/_variables.scss.
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: (
+        plain-family: u.$familia-sans,
+        brand-family: u.$familia-sans,
+      ),
+      density: 0,
+    )
+  );
+  @include mat.theme-overrides(vendor.$sistema-material);
 }

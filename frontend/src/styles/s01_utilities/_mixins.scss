@@ -1,0 +1,9 @@
+@use 'sass:list';
+
+// Crea un token numerado por cada valor de una lista: --mlt-sys-<nombre>-<número>.
+// $desde es el número del primero: 0 en las escalas que empiezan por «nada», como los paddings.
+@mixin tokens-numerados($nombre, $valores, $desde: 1) {
+  @for $i from 1 through list.length($valores) {
+    --mlt-sys-#{$nombre}-#{$i + $desde - 1}: #{list.nth($valores, $i)};
+  }
+}
