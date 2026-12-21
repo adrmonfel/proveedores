@@ -1,0 +1,11 @@
+// Contenedor común de página, centrado y con contenido alineado al inicio.
+.l-contenido {
+  --mf-l-contenido-max-width: var(--mf-sys-width-1120);
+  --mf-l-contenido-padding: var(--mf-sys-padding-6);
+
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--mf-l-contenido-max-width);
+  margin-inline: auto;
+  padding: var(--mf-l-contenido-padding);
+}

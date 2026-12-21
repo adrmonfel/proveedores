@@ -3,7 +3,7 @@ import { RouterOutlet } from '@angular/router';
 
 @Component({
   imports: [RouterOutlet],
-  selector: 'mlt-app',
+  selector: 'mf-app',
   templateUrl: './app.html',
 })
 export class App {}

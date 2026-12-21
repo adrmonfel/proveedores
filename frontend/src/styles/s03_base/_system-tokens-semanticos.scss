@@ -1,0 +1,28 @@
+// ==============================================================
+// s03_base/_system-tokens-semanticos.scss
+// Tokens semanticos del sistema (prefijo --mf-sem-): los
+// significados que apuntan a los valores del sistema.
+// Se generan con bucles a partir de s01_utilities/_semanticos.scss
+// ==============================================================
+
+@use "sass:list";
+@use "sass:map";
+@use "../s01_utilities" as utilidades;
+
+:root {
+  // Semánticos de color: cada tono apunta al mismo tono de su gama sys
+  @each $nombre, $gama in utilidades.$colores-semanticos {
+    @for $i from 1 through list.length(map.get(utilidades.$colores, $gama)) {
+      --mf-sem-color-#{$nombre}-#{$i}: var(--mf-sys-color-#{$gama}-#{$i});
+    }
+  }
+
+  // Defaults: el paso de cada escala que el sistema usa por defecto
+  @each $propiedad, $paso in utilidades.$defaults {
+    --mf-sem-#{$propiedad}: var(--mf-sys-#{$propiedad}-#{$paso});
+  }
+  @each $uso, $valor in utilidades.$colores-uso {
+    --mf-sem-color-#{$uso}: var(--mf-sys-color-#{$valor});
+  }
+  --mf-sem-color-scheme: #{utilidades.$color-scheme};
+}

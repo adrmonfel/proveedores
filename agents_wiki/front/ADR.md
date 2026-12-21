@@ -1,5 +1,5 @@
 ---
-description: Por qué las carpetas y los estilos son los de DIW, los modelos son alias de los tipos del contrato, los formularios usan Signal Forms y se elige de una lista con un único autocompletado
+description: Por qué se siguen las carpetas y los estilos de DIW, el contrato de tipos, Signal Forms, un único autocompletado, los tres niveles de tokens y la composición de páginas con tarjetas independientes
 ---
 
 # Decisiones del frontend
@@ -7,9 +7,9 @@ description: Por qué las carpetas y los estilos son los de DIW, los modelos son
 ## ADR-01 · La estructura y los estilos son los de las páginas de DIW
 
 **Contexto:** hay que saber dónde va cada cosa y cambiar el aspecto sin tocar cada pantalla.
-**Decisión:** las carpetas de «Angular: Estructura de carpetas» y las seis de estilos de «Sistema de diseño: Estructura de carpetas». Material se personaliza con `mat.theme-overrides` y los `*-overrides` de cada componente, con nuestros tokens `--mlt-sys-*`.
-**Alternativas descartadas:** cambiar las clases internas de Material: cambian entre versiones y el estilo se rompe sin avisar. Carpetas por tipo de fichero: cada funcionalidad quedaría repartida.
-**Consecuencias:** `shared/ui` no importa de `api/`. Un color se cambia en `_variables.scss`, no en la paleta de `mat.theme`, que no se ve.
+**Decisión:** las carpetas de «Angular: Estructura de carpetas» y las seis de estilos de «Sistema de diseño: Estructura de carpetas», con los modificadores globales al final. Material se personaliza con `mat.theme-overrides` y los overrides públicos de cada componente, con tokens del sistema de Mestral Fusta.
+**Alternativas descartadas:** modificar las clases internas de Material porque cambian entre versiones y pueden romper el estilo. Organizar las carpetas por tipo de fichero porque repartiría cada funcionalidad.
+**Consecuencias:** `shared/ui` no importa de `api/`. Los valores de la paleta se definen en `_variables.scss`, los significados en `_semanticos.scss` y las personalizaciones de Material en `s02_vendor`.
 
 ## ADR-02 · Los modelos son alias de los tipos generados del contrato
 
@@ -23,11 +23,25 @@ description: Por qué las carpetas y los estilos son los de DIW, los modelos son
 **Contexto:** Angular tiene tres formas de hacer formularios, y mezclarlas complica cada pantalla.
 **Decisión:** Signal Forms. El resto del frontend funciona con signals de principio a fin (`httpResource` y el estado), y es lo que recomienda Angular para proyectos nuevos desde la versión 22 y lo que haría la skill oficial de Angular del kit. Con los tipos del contrato, si cambia un campo, el formulario deja de compilar.
 **Alternativas descartadas:** `ngModel`: las reglas quedan repartidas por el HTML y los nombres de los campos son textos que nadie comprueba. Formularios reactivos: usan Observables, con lo que habría dos formas de reactividad, y la estructura del `FormGroup` se escribe aparte.
-**Consecuencias:** un componente de formulario implementa `FormValueControl`.
+**Consecuencias:** un componente de formulario implementa `FormValueControl`. La visibilidad de los errores depende del intento de envío y de la corrección del campo. Se gestiona desde `submission.onInvalid`, porque el estado `touched` también cambia al perder el foco y no identifica cada intento de envío.
 
 ## ADR-04 · Elegir de una lista del servidor se hace con un único autocompletado
 
 **Contexto:** hay provincias con más de 300 municipios, y lo que se guarda tiene que ser un código que exista.
-**Decisión:** `mlt-autocompletado` envuelve `mat-autocomplete`, recibe una lista de `{codigo, nombre}` y devuelve el código. Filtra en el navegador, sin mayúsculas ni tildes (la ñ sí cuenta: no es una n), y da un error si el texto no es de la lista.
+**Decisión:** `mf-autocompletado` envuelve `mat-autocomplete`, recibe una lista de `{codigo, nombre}` y devuelve el código. Filtra en el navegador, sin mayúsculas ni tildes (la ñ sí cuenta: no es una n), y da un error si el texto no es de la lista.
 **Alternativas descartadas:** `mat-select`: no se puede buscar escribiendo una parte del nombre. `requireSelection` de Material: borra el texto sin explicar nada. Filtrar en el servidor: una petición por tecla para listas que caben de sobra en el navegador.
 **Consecuencias:** los tres desplegables de territorios, y cualquier otro que haga falta, usan este componente sin cambiarlo.
+
+## ADR-05 · Los tokens distinguen valores, significados y estado de cada componente
+
+**Contexto:** el sistema de diseño necesita una identidad común, variantes reutilizables y la posibilidad de cambiar los colores del tema desde un único nivel.
+**Decisión:** `--mf-sys-*` representa los valores, `--mf-sem-*` sus significados y los componentes declaran sus tokens propios y estado privado. Los botones usan un componente CSS propio con funciones e importancias. Los campos y el autocompletado utilizan Angular Material personalizado con los tokens semánticos.
+**Alternativas descartadas:** generar los colores semánticos con el mismo prefijo que los valores de sistema, vincular los colores de uso directamente a la paleta y estilizar los botones con los componentes Material. La separación permite adaptar los significados y el componente propio permite expresar los nueve tipos de botón con estados y contrastes definidos por el diseño.
+**Consecuencias:** los colores de uso de la aplicación dependen de los tokens semánticos, y los modificadores de `c-boton` cambian su estado privado. Los colores de Material se adaptan desde su capa de personalización. Solo existe el tema claro. Otro tema podrá asignar las referencias semánticas correspondientes.
+
+## ADR-06 · Las páginas comparten un contenedor sobre el fondo y tarjetas independientes
+
+**Contexto:** las páginas necesitan una jerarquía visual coherente que funcione en pantallas anchas y estrechas, con formularios, resultados y listados.
+**Decisión:** el marco centra un contenedor de ancho máximo dentro de su región de contenido. Los títulos y las descripciones se sitúan sobre el fondo, y cada bloque de contenido que requiere agrupación se representa mediante su propia tarjeta. La barra lateral se distingue por su tono de fondo y la opción activa por un acento de color. Se siguen los criterios de *Refactoring UI* sobre anchura, columnas, jerarquía, estados vacíos y bordes, y las convenciones de DIW.
+**Alternativas descartadas:** una superficie que envuelva toda la página, porque añade un nivel de elevación sin información; extender los formularios a todo el ancho, porque dificulta la lectura; separar la barra lateral mediante líneas, porque la diferencia de tono basta para distinguirla.
+**Consecuencias:** el marco aplica `l-contenido` a cada página. Los formularios, resultados y futuros listados siguen las reglas de composición, acciones y estados vacíos de [Estilos](estilos.md#composición-de-las-páginas).

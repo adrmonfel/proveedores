@@ -1,0 +1,27 @@
+// ==============================================================
+// s06_global/_g--margin.scss
+// Globales de margen: completo, horizontal, vertical y por lado
+// ==============================================================
+
+@use "sass:list";
+@use "../s01_utilities/index" as utilidades;
+
+@for $i from 0 through list.length(utilidades.$espaciados) - 1 {
+  .g--margin-#{$i} {
+    margin: var(--mf-sys-margin-#{$i}) !important;
+  }
+  .g--margin-horizontal-#{$i} {
+    margin-left: var(--mf-sys-margin-#{$i}) !important;
+    margin-right: var(--mf-sys-margin-#{$i}) !important;
+  }
+  .g--margin-vertical-#{$i} {
+    margin-top: var(--mf-sys-margin-#{$i}) !important;
+    margin-bottom: var(--mf-sys-margin-#{$i}) !important;
+  }
+
+  @each $lado in (top, bottom, left, right) {
+    .g--margin-#{$lado}-#{$i} {
+      margin-#{$lado}: var(--mf-sys-margin-#{$i}) !important;
+    }
+  }
+}

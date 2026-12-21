@@ -17,7 +17,7 @@ test('t-008-cambiar-de-comunidad', async ({ page }) => {
     await page.getByRole('option', { name: 'València', exact: true }).click();
     await aceptar.click();
     await expect(page).toHaveURL('/territorios?municipio=46250');
-    await expect(page.getByRole('status')).toHaveText('Municipio elegido: València (Valencia/València), Comunitat Valenciana');
+    await expect(page.getByRole('status')).toHaveText(/^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/);
   });
 
   await test.step('Elegir «Aragón» en la lista de «Comunidad autónoma» → los otros dos se vacían', async () => {

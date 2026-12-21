@@ -17,7 +17,7 @@ import {
   ValidationError,
 } from '@angular/forms/signals';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
-import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField, MatHint, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 
 export interface Opcion {
@@ -40,8 +40,9 @@ export interface Opcion {
     MatInput,
     MatLabel,
     MatOption,
+    MatPrefix,
   ],
-  selector: 'mlt-autocompletado',
+  selector: 'mf-autocompletado',
   styleUrl: './autocompletado.scss',
   templateUrl: './autocompletado.html',
 })
@@ -50,9 +51,12 @@ export class Autocompletado implements FormValueControl<string> {
   /** Vacía mientras se carga: entonces se guarda el código aunque no se sepa su nombre. */
   readonly opciones = input.required<readonly Opcion[]>();
   readonly etiqueta = input.required<string>();
+  readonly placeholder = input('');
   readonly mensajeNoEstaEnLaLista = input.required<string>();
-  /** Si la lista se está cargando: bajo el campo sale «Cargando…», antes que la pista y el error. */
+  /** Si la lista se está cargando: bajo el campo sale «Cargando…», antes que el error. */
   readonly cargando = input(false);
+  /** Si se especifica, el formulario decide cuándo mostrar el error de este campo. */
+  readonly mostrarError = input<boolean | undefined>();
 
   // Las pone Signal Forms.
   readonly disabled = input(false);
@@ -82,7 +86,7 @@ export class Autocompletado implements FormValueControl<string> {
 
   protected readonly mensajeError = computed(() => {
     const [error] = this.errors();
-    if (this.cargando() || !error || !this.touched() || this.escribiendo()) {
+    if (this.cargando() || !error || !(this.mostrarError() ?? this.touched()) || this.escribiendo()) {
       return null;
     }
     return error.message ?? this.mensajeNoEstaEnLaLista();

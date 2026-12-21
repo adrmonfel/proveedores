@@ -1,0 +1,27 @@
+// ==============================================================
+// s06_global/_g--padding.scss
+// Globales de padding: completo, horizontal, vertical y por lado
+// ==============================================================
+
+@use "sass:list";
+@use "../s01_utilities/index" as utilidades;
+
+@for $i from 0 through list.length(utilidades.$espaciados) - 1 {
+  .g--padding-#{$i} {
+    padding: var(--mf-sys-padding-#{$i}) !important;
+  }
+  .g--padding-horizontal-#{$i} {
+    padding-left: var(--mf-sys-padding-#{$i}) !important;
+    padding-right: var(--mf-sys-padding-#{$i}) !important;
+  }
+  .g--padding-vertical-#{$i} {
+    padding-top: var(--mf-sys-padding-#{$i}) !important;
+    padding-bottom: var(--mf-sys-padding-#{$i}) !important;
+  }
+
+  @each $lado in (top, bottom, left, right) {
+    .g--padding-#{$lado}-#{$i} {
+      padding-#{$lado}: var(--mf-sys-padding-#{$i}) !important;
+    }
+  }
+}

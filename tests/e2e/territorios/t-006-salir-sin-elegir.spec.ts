@@ -6,6 +6,7 @@ test('t-006-salir-sin-elegir', async ({ page }) => {
   const municipio = page.getByRole('combobox', { name: 'Municipio' });
   const opciones = page.getByRole('option');
   const titulo = page.getByRole('heading', { name: 'Elegir un municipio' });
+  const aceptar = page.getByRole('button', { name: 'Aceptar' });
   const errorComunidad = page.getByText('Elige una comunidad autónoma de la lista');
   const errorProvincia = page.getByText('Elige una provincia de la lista');
   const errorMunicipio = page.getByText('Elige un municipio de la lista');
@@ -18,14 +19,21 @@ test('t-006-salir-sin-elegir', async ({ page }) => {
     await expect(errorComunidad).toBeHidden();
   });
 
-  await test.step('Pulsar fuera → se cierra la lista y queda el error de la comunidad', async () => {
+  await test.step('Pulsar fuera → se cierra la lista sin mostrar el error de la comunidad', async () => {
     await titulo.click();
     await expect(opciones).toHaveCount(0);
-    await expect(errorComunidad).toBeVisible();
+    await expect(errorComunidad).toBeHidden();
     await expect(comunidad).toHaveValue('');
     await expect(provincia).toBeDisabled();
     await expect(errorProvincia).toBeHidden();
     await expect(municipio).toBeDisabled();
+    await expect(errorMunicipio).toBeHidden();
+  });
+
+  await test.step('Pulsar «Aceptar» → sale solo el error de la comunidad', async () => {
+    await aceptar.click();
+    await expect(errorComunidad).toBeVisible();
+    await expect(errorProvincia).toBeHidden();
     await expect(errorMunicipio).toBeHidden();
   });
 
@@ -42,12 +50,19 @@ test('t-006-salir-sin-elegir', async ({ page }) => {
     await expect(errorProvincia).toBeHidden();
   });
 
-  await test.step('Pulsar fuera → se cierra la lista y queda el error de la provincia', async () => {
+  await test.step('Pulsar fuera → se cierra la lista sin mostrar el error de la provincia', async () => {
     await titulo.click();
     await expect(opciones).toHaveCount(0);
-    await expect(errorProvincia).toBeVisible();
+    await expect(errorProvincia).toBeHidden();
     await expect(provincia).toHaveValue('');
     await expect(municipio).toBeDisabled();
+    await expect(errorMunicipio).toBeHidden();
+  });
+
+  await test.step('Pulsar «Aceptar» → sale solo el error de la provincia', async () => {
+    await aceptar.click();
+    await expect(errorComunidad).toBeHidden();
+    await expect(errorProvincia).toBeVisible();
     await expect(errorMunicipio).toBeHidden();
   });
 
@@ -64,10 +79,17 @@ test('t-006-salir-sin-elegir', async ({ page }) => {
     await expect(errorMunicipio).toBeHidden();
   });
 
-  await test.step('Pulsar fuera → se cierra la lista y queda el error del municipio', async () => {
+  await test.step('Pulsar fuera → se cierra la lista sin mostrar el error del municipio', async () => {
     await titulo.click();
     await expect(opciones).toHaveCount(0);
-    await expect(errorMunicipio).toBeVisible();
+    await expect(errorMunicipio).toBeHidden();
     await expect(municipio).toHaveValue('');
+  });
+
+  await test.step('Pulsar «Aceptar» → sale solo el error del municipio', async () => {
+    await aceptar.click();
+    await expect(errorComunidad).toBeHidden();
+    await expect(errorProvincia).toBeHidden();
+    await expect(errorMunicipio).toBeVisible();
   });
 });

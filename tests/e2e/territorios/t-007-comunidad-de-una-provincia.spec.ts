@@ -27,7 +27,7 @@ test('t-007-comunidad-de-una-provincia', async ({ page }) => {
     await page.getByRole('option', { name: 'Yecla', exact: true }).click();
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page).toHaveURL('/territorios?municipio=30043');
-    await expect(estado).toHaveText('Municipio elegido: Yecla (Murcia), Región de Murcia');
+    await expect(estado).toHaveText(/^Municipio elegido\s*Yecla\s*Murcia · Región de Murcia$/);
   });
 
   await test.step('Recargar la página → siguen elegidos los tres', async () => {
@@ -36,6 +36,6 @@ test('t-007-comunidad-de-una-provincia', async ({ page }) => {
     await expect(comunidad).toHaveValue('Murcia, Región de');
     await expect(provincia).toHaveValue('Murcia');
     await expect(municipio).toHaveValue('Yecla');
-    await expect(estado).toHaveText('Municipio elegido: Yecla (Murcia), Región de Murcia');
+    await expect(estado).toHaveText(/^Municipio elegido\s*Yecla\s*Murcia · Región de Murcia$/);
   });
 });

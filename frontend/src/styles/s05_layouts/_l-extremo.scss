@@ -1,0 +1,36 @@
+// Distribuye dos áreas en extremos opuestos del contenedor.
+.l-extremo {
+  --mf-l-extremo-display: flex;
+  --mf-l-extremo-flex-direction: row;
+  --mf-l-extremo-flex-wrap: wrap;
+  --mf-l-extremo-justify-content: space-between;
+  --mf-l-extremo-align-items: stretch;
+  --mf-l-extremo-gap: var(--mf-sys-gap-5);
+  --mf-l-extremo-width: auto;
+
+  display: var(--mf-l-extremo-display);
+  flex-direction: var(--mf-l-extremo-flex-direction);
+  flex-wrap: var(--mf-l-extremo-flex-wrap);
+  justify-content: var(--mf-l-extremo-justify-content);
+  align-items: var(--mf-l-extremo-align-items);
+  gap: var(--mf-l-extremo-gap);
+  width: var(--mf-l-extremo-width);
+}
+
+.l-extremo__izquierda,
+.l-extremo__derecha {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.l-extremo__izquierda {
+  margin-right: auto;
+}
+
+.l-extremo__derecha {
+  margin-left: auto;
+}
+
+.l-extremo--acciones {
+  --mf-l-extremo-align-items: center;
+}

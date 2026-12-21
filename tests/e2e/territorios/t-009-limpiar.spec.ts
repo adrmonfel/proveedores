@@ -19,7 +19,7 @@ test('t-009-limpiar', async ({ page }) => {
     await expect(provincia).toBeDisabled();
     await expect(municipio).toHaveValue('');
     await expect(municipio).toBeDisabled();
-    await expect(estado).toHaveText('');
+    await expect(estado).toHaveText(/^Aún no has elegido ningún municipio\s*Elige la comunidad, la provincia y el municipio, y pulsa Aceptar\.$/);
     await expect(page).toHaveURL('/territorios');
   }
 
@@ -31,7 +31,7 @@ test('t-009-limpiar', async ({ page }) => {
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page).toHaveURL('/territorios?municipio=46250');
     await expect(estado).toHaveText(
-      'Municipio elegido: València (Valencia/València), Comunitat Valenciana',
+      /^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/,
     );
   });
 

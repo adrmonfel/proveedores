@@ -1,5 +1,5 @@
 ---
-description: Qué tests hay, dónde va cada uno y qué necesita, y cómo se escriben los de API y los e2e de Playwright
+description: Qué tests hay, cómo se ejecutan durante las correcciones y al terminar, y cómo se escriben los de API y e2e de Playwright
 ---
 
 # Tests
@@ -16,6 +16,13 @@ Las órdenes para lanzarlos están en `/AGENTS.md`.
 - El porqué de este reparto es el ADR-04 de [ADR.md](ADR.md).
 - `deploy` lanza los del backend al compilar: si uno falla, no arranca nada. Entre ellos está `SinClaudeMdTest`, que falla si hay un `CLAUDE.md` en el repositorio.
 - Cómo se escriben los del backend está en su [arquitectura](../back/arquitectura.md#los-tests-que-lo-vigilan), y los del frontend, en la [suya](../front/arquitectura.md#tests).
+
+## Ejecutar los tests durante una corrección
+
+- Mientras se corrige, se ejecutan solo las pruebas de las partes afectadas. En frontend se seleccionan los `.spec.ts` pertinentes con `--include`; en Playwright se pasan los nombres de los ficheros de prueba. Por ejemplo, desde `frontend/`, `VITEST_MAX_WORKERS=2 npx ng test --watch=false --include=src/app/app.spec.ts`, y desde `tests/`, `npm run test:e2e -- t-001-elegir-municipio.spec.ts`.
+- Una vez completada la corrección, se ejecuta la batería completa una sola vez: backend, frontend, API y e2e. Si se usa `deploy` para arrancar la versión que se va a probar, sus tests del backend ya cuentan como la ejecución de esa suite.
+- En la máquina de desarrollo actual, el frontend se ejecuta con dos trabajadores de Vitest mediante `VITEST_MAX_WORKERS=2 npx ng test --watch=false` desde Git Bash, en `frontend/`. Con más trabajadores, la preparación de jsdom y Angular compite por los recursos y puede agotar el tiempo de pruebas que pasan con menor concurrencia. Es un ajuste local de ejecución, mediante una variable de entorno, y la configuración del proyecto permite el paralelismo habitual.
+- Si una investigación no identifica la causa en un intento, se detiene y se informa del problema, de los resultados obtenidos y de lo que falta por averiguar.
 
 ## La carpeta `tests/`
 
@@ -39,7 +46,7 @@ Reglas:
 - **`test` y `expect` se importan de `e2e/_support/test`**, no de `@playwright/test`. Así el test falla también si el navegador da un `console.error`, un error sin capturar o una respuesta 5xx.
 - **Los elementos se buscan, en este orden, con** `getByRole`, `getByLabel`, `getByText` y `getByTestId`. Nunca por una clase CSS ni con `nth()`.
 - **Las esperas las hacen las aserciones** (`await expect(…)`), nunca `waitForTimeout`.
-- **Si la aplicación está mal, se arregla la aplicación.** No se usa `test.skip` ni `test.fixme`, ni se quita o se relaja una aserción.
+- **Si la aplicación está mal, se arregla la aplicación.** Los espacios sobrantes al principio o al final de un texto que presenta la aplicación son también defectos de la aplicación. Se corrige el texto que genera la plantilla o el componente y se conserva la aserción exacta. No se usa `test.skip` ni `test.fixme`, ni se quita o se relaja una aserción.
 - Cada test abre la página y no depende de otro.
 
 ### Lo que conviene saber
@@ -48,6 +55,8 @@ Reglas:
 - **La lista abierta de un autocompletado tapa los botones de debajo.** Antes de pulsarlos hay que elegir una opción o pulsar fuera, por ejemplo en el título.
 - **La lista se filtra unos milisegundos después de escribir.** Se comprueba entera con `toHaveText([…])`, que espera, y no leyéndola una vez.
 - **Un nombre encaja también si es parte de otro**: «València» está en «Valencia/València», y «Murcia» y «Madrid», en el nombre de su comunidad. Para encontrar solo el que se busca hace falta `exact: true`.
-- **Con el campo vacío, su etiqueta puede recibir el clic.** La de «Comunidad autónoma» es tan larga que ocupa el centro del campo, y Playwright no puede pulsar el `combobox`. Se pulsa la etiqueta, con `getByText` y `exact: true`, como en `t-006-salir-sin-elegir`. Con `fill()` no pasa.
+- **Con el campo vacío, su etiqueta puede recibir el clic.** La de «Comunidad autónoma» es tan larga que ocupa el centro del campo, y Playwright no puede pulsar el `combobox`. Se pulsa la etiqueta, con `getByText` y `exact: true`, como en `t-006-salir-sin-elegir`. Con `fill()` no pasa. El ejemplo del campo aparece al enfocar, por lo que se localiza el combobox por su etiqueta de Material.
+- **Los botones propios son botones nativos.** Las acciones se localizan con `getByRole("button", { name: "Aceptar" })` (o «Cancelar», «Limpiar» y «Reintentar»). El grupo de campos tiene el nombre «Selección de municipio» y el enlace de navegación se llama «Elegir municipio». El enlace activo expone `aria-current="page"` incluso con un municipio en la URL.
+- **La validación se prueba por intentos de envío.** Se comprueba que al salir de un campo sin elegir y al activar un campo dependiente aún no hay error, que Aceptar muestra el primer error y que corregirlo lo elimina hasta el siguiente envío. `t-006-salir-sin-elegir` recorre esta secuencia con clics reales.
 - **Que la URL no ha cambiado se comprueba otra vez tras recargar**: cambia un poco después del clic, y mirarla enseguida podría no verlo.
 - **Lo que jsdom no puede probar va en un e2e**, como salir de un campo con un clic fuera (`t-006-salir-sin-elegir`).

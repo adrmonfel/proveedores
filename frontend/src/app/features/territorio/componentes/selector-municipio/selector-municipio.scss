@@ -2,23 +2,28 @@
   display: block;
 }
 
-// Uno al lado del otro, o uno debajo del otro si no caben.
+.descripcion {
+  margin: 0 0 var(--mf-sys-margin-5);
+  line-height: var(--mf-sys-line-height-5);
+  color: var(--mf-sem-color-texto);
+}
+
 .campos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-  gap: var(--mlt-sys-padding-2) var(--mlt-sys-padding-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mf-sys-gap-2);
 }
 
 .carga-fallida {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mlt-sys-padding-2) var(--mlt-sys-padding-4);
-  margin-top: var(--mlt-sys-padding-2);
+  gap: var(--mf-sys-padding-2) var(--mf-sys-padding-4);
+  margin-top: var(--mf-sys-padding-2);
 
   p {
     margin: 0;
-    font-size: var(--mlt-sys-font-size-3);
-    color: var(--mlt-sys-color-peligroso-4);
+    font-size: var(--mf-sys-font-size-3);
+    color: var(--mf-sem-color-peligroso-8);
   }
 }

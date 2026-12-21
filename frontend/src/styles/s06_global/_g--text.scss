@@ -1,0 +1,43 @@
+// ==============================================================
+// s06_global/_g--text.scss
+// Globales de texto: familia, tamano, grosor, interlineado y
+// espaciado entre letras
+// ==============================================================
+
+@use "sass:list";
+@use "../s01_utilities/index" as utilidades;
+
+// Familias de fuente
+@each $nombre, $fuente in utilidades.$fuentes {
+  .g--font-#{$nombre} {
+    font-family: var(--mf-sys-font-#{$nombre}) !important;
+  }
+}
+
+// Tamanos de letra
+@for $i from 1 through list.length(utilidades.$font-sizes) {
+  .g--font-size-#{$i} {
+    font-size: var(--mf-sys-font-size-#{$i}) !important;
+  }
+}
+
+// Grosor de letra
+@for $i from 1 through list.length(utilidades.$font-weights) {
+  .g--font-weight-#{$i} {
+    font-weight: var(--mf-sys-font-weight-#{$i}) !important;
+  }
+}
+
+// Interlineado
+@for $i from 1 through list.length(utilidades.$line-heights) {
+  .g--line-height-#{$i} {
+    line-height: var(--mf-sys-line-height-#{$i}) !important;
+  }
+}
+
+// Espaciado entre letras
+@for $i from 1 through list.length(utilidades.$letter-spacings) {
+  .g--letter-spacing-#{$i} {
+    letter-spacing: var(--mf-sys-letter-spacing-#{$i}) !important;
+  }
+}

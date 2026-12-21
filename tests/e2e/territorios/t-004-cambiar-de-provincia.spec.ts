@@ -55,7 +55,7 @@ test('t-004-cambiar-de-provincia', async ({ page }) => {
     await page.getByRole('option', { name: 'Albatera' }).click();
     await aceptar.click();
     await expect(page).toHaveURL('/territorios?municipio=03005');
-    await expect(page.getByRole('status')).toHaveText('Municipio elegido: Albatera (Alicante/Alacant), Comunitat Valenciana');
+    await expect(page.getByRole('status')).toHaveText(/^Municipio elegido\s*Albatera\s*Alicante\/Alacant · Comunitat Valenciana$/);
     await expect(comunidad).toHaveValue('Comunitat Valenciana');
     await expect(provincia).toHaveValue('Alicante/Alacant');
   });

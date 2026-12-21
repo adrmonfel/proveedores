@@ -1,11 +1,21 @@
-@use '@angular/material' as mat;
+﻿@use '@angular/material' as mat;
 
 // El panel con la lista de opciones.
 html {
   @include mat.autocomplete-overrides(
     (
-      background-color: var(--mlt-sys-color-blanco-4),
-      container-shape: var(--mlt-sys-border-radius-1),
+      background-color: var(--mf-sem-color-superficie),
+      container-shape: var(--mf-sem-border-radius),
+      container-elevation-shadow: var(--mf-sys-box-shadow-2),
+    )
+  );
+  @include mat.option-overrides(
+    (
+      label-text-color: var(--mf-sem-color-texto),
+      selected-state-label-text-color: var(--mf-sem-color-texto),
+      selected-state-layer-color: var(--mf-sem-color-superficie-media),
+      hover-state-layer-color: var(--mf-sem-color-superficie-baja),
+      focus-state-layer-color: var(--mf-sem-color-superficie-alta),
     )
   );
 }

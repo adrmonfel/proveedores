@@ -27,7 +27,7 @@ test('t-005-ceuta-elige-su-municipio', async ({ page }) => {
   await test.step('Pulsar «Aceptar» → el municipio está en la URL y se ve elegido', async () => {
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page).toHaveURL('/territorios?municipio=51001');
-    await expect(estado).toHaveText('Municipio elegido: Ceuta (Ceuta), Ceuta');
+    await expect(estado).toHaveText(/^Municipio elegido\s*Ceuta\s*Ceuta · Ceuta$/);
   });
 
   await test.step('Recargar la página → sigue elegido', async () => {
@@ -36,6 +36,6 @@ test('t-005-ceuta-elige-su-municipio', async ({ page }) => {
     await expect(comunidad).toHaveValue('Ceuta');
     await expect(provincia).toHaveValue('Ceuta');
     await expect(municipio).toHaveValue('Ceuta');
-    await expect(estado).toHaveText('Municipio elegido: Ceuta (Ceuta), Ceuta');
+    await expect(estado).toHaveText(/^Municipio elegido\s*Ceuta\s*Ceuta · Ceuta$/);
   });
 });

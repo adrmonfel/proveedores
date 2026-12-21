@@ -1,4 +1,33 @@
-<mlt-cabecera />
-<main>
-  <router-outlet />
-</main>
+<div class="l-pagina marco">
+  <mf-cabecera />
+  <div class="l-pagina__area-cuerpo marco__cuerpo">
+    <nav class="marco__navegacion" aria-labelledby="navegacion-titulo">
+      <h2 id="navegacion-titulo">Territorios</h2>
+      <a
+        class="marco__enlace"
+        routerLink="/territorios"
+        routerLinkActive="marco__enlace--activo"
+        [routerLinkActiveOptions]="coincidenciaRuta"
+        queryParamsHandling="preserve"
+        ariaCurrentWhenActive="page"
+      >
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </svg>
+        Elegir municipio
+      </a>
+    </nav>
+    <main class="marco__contenido">
+      <div class="l-contenido">
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+  <footer class="marco__pie l-extremo">
+    <div class="l-extremo__izquierda">
+      <span class="marco__logotipo"><strong>mestral</strong>fusta</span> · Materiales para fábricas de muebles
+    </div>
+    <div class="l-extremo__derecha">© 2026 Mestral Fusta</div>
+  </footer>
+</div>

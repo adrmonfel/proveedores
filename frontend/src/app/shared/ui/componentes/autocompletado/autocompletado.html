@@ -1,11 +1,26 @@
-<mat-form-field>
+<mat-form-field appearance="outline" subscriptSizing="fixed">
   <mat-label>{{ etiqueta() }}</mat-label>
+  <svg
+    matIconPrefix
+    class="lupa"
+    aria-hidden="true"
+    focusable="false"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+  >
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m15.1 15.1 4.4 4.4" />
+  </svg>
   <input
     #campo
     matInput
     type="text"
     [matAutocomplete]="lista"
     [value]="texto()"
+    [placeholder]="placeholder()"
     [disabled]="disabled()"
     [required]="required()"
     (input)="escribir(campo.value)"
@@ -26,7 +41,7 @@
   </mat-autocomplete>
   @if (mensajeError(); as mensaje) {
     <mat-error>{{ mensaje }}</mat-error>
-  } @else {
-    <mat-hint>{{ cargando() ? 'Cargando…' : 'Escribe para buscar' }}</mat-hint>
+  } @else if (cargando()) {
+    <mat-hint>Cargando…</mat-hint>
   }
 </mat-form-field>

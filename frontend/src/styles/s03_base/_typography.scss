@@ -1,6 +1,16 @@
-// El texto que no es de ningún componente. Los ficheros de la letra se piden en index.html.
+@use '@fontsource/manrope/latin-400.css';
+@use '@fontsource/manrope/latin-500.css';
+@use '@fontsource/manrope/latin-600.css';
+@use '@fontsource/manrope/latin-700.css';
+
 body {
-  font-family: var(--mlt-sys-font-default);
-  color: var(--mlt-sys-color-gris-1);
-  background: var(--mlt-sys-color-blanco-7);
+  font-family: var(--mf-sem-font);
+  font-size: var(--mf-sem-font-size);
+  color: var(--mf-sem-color-texto);
+  background: var(--mf-sem-color-fondo);
+}
+
+h1 {
+  font-size: var(--mf-sys-font-size-8);
+  font-weight: var(--mf-sys-font-weight-7);
 }

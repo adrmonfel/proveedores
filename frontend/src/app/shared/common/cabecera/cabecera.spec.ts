@@ -7,7 +7,8 @@ describe('Cabecera', () => {
     await fixture.whenStable();
 
     const cabecera = (fixture.nativeElement as HTMLElement).querySelector('header');
-    expect(cabecera?.textContent?.trim()).toBe('Mestral Fusta');
+    expect(cabecera?.textContent?.trim()).toBe('mestralfusta');
+    expect(cabecera?.querySelector('strong')?.textContent).toBe('mestral');
     expect(cabecera?.querySelector('a, button, nav')).toBeNull();
   });
 });

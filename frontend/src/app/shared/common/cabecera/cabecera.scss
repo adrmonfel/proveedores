@@ -1,0 +1,21 @@
+.cabecera {
+  --mf-cabecera-padding: var(--mf-sys-padding-5);
+  --mf-cabecera-fondo: var(--mf-sem-color-cabecera);
+  --mf-cabecera-color: var(--mf-sem-color-marca);
+  --mf-cabecera-logotipo-size: var(--mf-sys-font-size-8);
+
+  display: flex;
+  align-items: center;
+  padding: var(--mf-sys-padding-3) var(--mf-cabecera-padding);
+  background: var(--mf-cabecera-fondo);
+  color: var(--mf-cabecera-color);
+
+  &__logotipo {
+    font-size: var(--mf-cabecera-logotipo-size);
+    font-weight: var(--mf-sys-font-weight-4);
+  }
+
+  strong {
+    font-weight: var(--mf-sys-font-weight-7);
+  }
+}

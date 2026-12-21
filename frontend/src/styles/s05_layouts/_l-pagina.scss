@@ -1,0 +1,11 @@
+// Apila cabecera, cuerpo y pie a lo alto de la ventana.
+.l-pagina {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+
+  &__area-cuerpo {
+    flex: 1;
+    min-width: 0;
+  }
+}

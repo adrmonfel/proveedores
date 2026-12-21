@@ -1,0 +1,17 @@
+﻿.c-panel {
+  --mf-panel-color-fondo: var(--mf-sem-color-superficie);
+  --mf-panel-border-radius: var(--mf-sys-border-radius-5);
+  --mf-panel-box-shadow: var(--mf-sys-box-shadow-2);
+  --mf-panel-padding: var(--mf-sys-padding-5);
+  --mf-panel-titulo-margin-bottom: var(--mf-sys-margin-3);
+
+  box-sizing: border-box;
+  background-color: var(--mf-panel-color-fondo);
+  border-radius: var(--mf-panel-border-radius);
+  box-shadow: var(--mf-panel-box-shadow);
+  padding: var(--mf-panel-padding);
+}
+
+.c-panel__titulo {
+  margin: 0 0 var(--mf-panel-titulo-margin-bottom);
+}

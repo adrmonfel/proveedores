@@ -18,11 +18,12 @@ const NO_ESTA = 'Elige un color de la lista';
 @Component({
   imports: [Autocompletado, FormField],
   template: `
-    <mlt-autocompletado
+    <mf-autocompletado
       [formField]="campos.color"
       [opciones]="opciones()"
       [cargando]="cargando()"
       etiqueta="Color"
+      [placeholder]="ejemplo()"
       mensajeNoEstaEnLaLista="Elige un color de la lista"
     />
   `,
@@ -30,6 +31,7 @@ const NO_ESTA = 'Elige un color de la lista';
 class Formulario {
   readonly opciones = signal<Opcion[]>(COLORES);
   readonly cargando = signal(false);
+  readonly ejemplo = signal('Ej. Rojo');
   readonly obligatorio = signal(false);
   readonly desactivado = signal(false);
   readonly datos = signal({ color: '' });
@@ -397,8 +399,7 @@ describe('Autocompletado', () => {
     });
   });
 
-  describe('la pista y «Cargando…»', () => {
-    const PISTA = 'Escribe para buscar';
+  describe('el ejemplo y «Cargando…»', () => {
     const CARGANDO = 'Cargando…';
     const textoBajoElCampo = async () => {
       await fixture.whenStable();
@@ -406,16 +407,34 @@ describe('Autocompletado', () => {
       return hint?.textContent?.trim() ?? null;
     };
 
-    it('sale con el campo activo y con el campo desactivado', async () => {
+    it('el ejemplo es opcional, el campo outline y la lupa decorativa', async () => {
       await crear();
-      expect(await textoBajoElCampo()).toBe(PISTA);
+      const pagina = fixture.nativeElement as HTMLElement;
+      const entrada = pagina.querySelector('input');
+      const lupa = pagina.querySelector('svg');
+      expect(await marco.getAppearance()).toBe('outline');
+      expect(entrada?.placeholder).toBe('Ej. Rojo');
+      expect(await campo.getValue()).toBe('');
+      expect(lupa?.getAttribute('aria-hidden')).toBe('true');
+      expect(lupa?.getAttribute('focusable')).toBe('false');
+      expect(lupa?.hasAttribute('tabindex')).toBe(false);
+
+      formulario.ejemplo.set('');
+      await fixture.whenStable();
+      expect(entrada?.placeholder).toBe('');
+      expect(codigo()).toBe('');
+    });
+
+    it('sin carga ni error no hay pista con el campo activo o desactivado', async () => {
+      await crear();
+      expect(await textoBajoElCampo()).toBeNull();
 
       formulario.desactivado.set(true);
       expect(await campo.isDisabled()).toBe(true);
-      expect(await textoBajoElCampo()).toBe(PISTA);
+      expect(await textoBajoElCampo()).toBeNull();
     });
 
-    it('con un error sale el error y no la pista', async () => {
+    it('con un error muestra solo el error', async () => {
       await crear();
       await escribir('zzz');
       await campo.blur();
@@ -424,7 +443,7 @@ describe('Autocompletado', () => {
       expect(await textoBajoElCampo()).toBeNull();
     });
 
-    it('mientras carga sale «Cargando…» en lugar de la pista y del error, y al acabar vuelve el que toque', async () => {
+    it('mientras carga sale «Cargando…» en lugar del error, y al acabar vuelve el que toque', async () => {
       await crear();
       await escribir('zzz');
       await campo.blur();
@@ -443,7 +462,7 @@ describe('Autocompletado', () => {
       formulario.cargando.set(true);
       expect(await textoBajoElCampo()).toBe(CARGANDO);
       formulario.cargando.set(false);
-      expect(await textoBajoElCampo()).toBe(PISTA);
+      expect(await textoBajoElCampo()).toBeNull();
     });
 
     it('no es un status ni una opción', async () => {
@@ -455,8 +474,10 @@ describe('Autocompletado', () => {
       expect(await nombres()).toEqual(['Añil', 'Marrón', 'Marrón claro', 'Rojo']);
     });
 
-    it('el lector de pantalla lee la pista', async () => {
+    it('el lector de pantalla lee la carga', async () => {
       await crear();
+      formulario.cargando.set(true);
+      await fixture.whenStable();
       const entrada = await campo.host();
       const hint = (fixture.nativeElement as HTMLElement).querySelector('mat-hint');
 

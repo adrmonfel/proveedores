@@ -1,109 +1,55 @@
-// Los valores de todo el sistema de diseño. Para cambiar el aspecto de la aplicación se cambia
-// este fichero: de aquí salen los tokens --mlt-sys-* (s03_base/_system-tokens.scss).
+// ==============================================================
+// s01_utilities/_variables.scss
+// Variables de SASS del tema: aqui estan los valores
+// ==============================================================
 
-// Nueve tonos por gama, del más oscuro (1) al más claro (9). Son los de la paleta azure de Material:
-// sus tonos del 10 al 90, menos en «blanco», que lleva los que hay del 87 al 100.
+// Escalas (van de menor a mayor)
+
+$espaciados: 0px, 4px, 8px, 12px, 16px, 20px, 24px, 32px, 40px, 48px, 64px, 80px, 96px;
+$font-sizes: 10px, 12px, 14px, 16px, 18px, 20px, 22px, 24px, 28px, 32px, 40px, 48px;
+$sizes: 0px, 1px, 2px, 4px, 8px, 16px, 24px, 32px, 48px, 64px, 96px, 128px, 256px;
+// Anchos por valor (ejercicio 5): el nombre de la clase es el valor en px
+$widths: 100px, 150px, 200px, 250px, 300px, 350px, 400px, 450px, 500px, 550px, 600px, 1120px;
+$breakpoints: (
+  'tablet': 576px,
+  'desktop': 768px,
+  'fulldesktop': 992px
+);
+$border-radii: 0px, 2px, 4px, 6px, 8px, 12px, 16px, 20px, 24px, 32px, 40px, 48px, 64px;
+$border-widths: 0px, 1px, 2px, 3px, 4px, 6px, 8px;
+$line-heights: 1, 1.15, 1.25, 1.35, 1.5, 1.6, 1.75, 2;
+$font-weights: 100, 200, 300, 400, 500, 600, 700, 800, 900;
+$letter-spacings: 0px, 0.25px, 0.5px, 1px, 1.5px, 2px, 3px;
+$opacities: 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1;
+$durations: 0ms, 100ms, 150ms, 200ms, 300ms, 400ms, 500ms;
+$z-indexes: 0, 1, 10, 100, 500;
+
+// Gamas de color: del tono claro (1) al oscuro, escritas en un solo map
 $colores: (
-  'azul': (
-    #001b3f,
-    #002f65,
-    #00458f,
-    #005cbb,
-    #0074e9,
-    #438fff,
-    #7cabff,
-    #abc7ff,
-    #d7e3ff,
-  ),
-  'pizarra': (
-    #131c2b,
-    #283041,
-    #3e4759,
-    #565e71,
-    #6f778b,
-    #8891a5,
-    #a3abc0,
-    #bec6dc,
-    #dae2f9,
-  ),
-  'rojo': (
-    #410002,
-    #690005,
-    #93000a,
-    #ba1a1a,
-    #de3730,
-    #ff5449,
-    #ff897d,
-    #ffb4ab,
-    #ffdad6,
-  ),
-  'gris': (
-    #1a1b1f,
-    #2f3033,
-    #46464a,
-    #5e5e62,
-    #77777a,
-    #919094,
-    #ababaf,
-    #c7c6ca,
-    #e3e2e6,
-  ),
-  'gris-azulado': (
-    #181c22,
-    #2d3038,
-    #44474e,
-    #5b5e66,
-    #74777f,
-    #8e9099,
-    #a9abb4,
-    #c4c6d0,
-    #e0e2ec,
-  ),
-  'blanco': (
-    #dbd9dd,
-    #e3e2e6,
-    #e9e7eb,
-    #efedf0,
-    #f2f0f4,
-    #f4f3f6,
-    #faf9fd,
-    #fdfbff,
-    #ffffff,
-  ),
+  'gris': (#f8f7f5, #eeece8, #d9d5cf, #c0bbb3, #a49d94, #8a8378, #625d55, #403b35, #2a2622, #1d1a17, #141210, #0d0c0b),
+  'blanco': (#ffffff, #fdfcfb, #f8f6f2, #f0ece5, #e6e0d4, #d5cdbf, #c1b7a7, #a99d8b, #8e8170),
+  'negro': (#625d55, #403b35, #2a2622, #1d1a17, #141210, #0d0c0b, #000000),
+  'rojo': (#fff0f0, #ffd6d6, #ffadad, #ff8585, #f45b5b, #d93636, #b52222, #8c1919, #611111),
+  'naranja': (#fff2e5, #ffdfbf, #ffc58f, #ffaa60, #f58b35, #d96d1b, #ad5214, #823d10, #57280b),
+  'amarillo': (#fffbe0, #fff3ad, #ffe778, #ffda45, #efc324, #d2a510, #a9820b, #806208, #574205),
+  'verde': (#e8f8ed, #c7eed3, #9fe0b4, #73ce91, #4bb772, #329454, #267542, #1b5731, #123b22),
+  'turquesa': (#e2faf7, #b9f0e9, #85e2d8, #53cfc3, #2ab4a8, #1d9288, #176f68, #114f4a, #0b3532),
+  'azul': (#e8f1fc, #c9def7, #a3c4ee, #75a5e0, #4b84ce, #3268ad, #28528a, #1e3d67, #142744),
+  'violeta': (#f3eaff, #e0ccff, #c9a7ff, #af82f4, #9560e0, #7845c0, #5e3598, #452771, #2e194c),
+  'rosa': (#fff0f6, #ffd6e7, #ffb0d1, #f78bb9, #e8669e, #cc477f, #a63665, #7d284c, #561b34),
+  'lima': (#f1f5dd, #e6ecc0, #dce4a4, #d1db8e, #b4c56c, #8e9e4d, #6a782e, #4c582a, #303923),
+  'neutros-calidos': (#f5f5f1, #f0f0e8, #dedfd7, #bdc0b5, #80857a, #5e635a, #41463e, #262b24, #1d211c),
+  'verde-bosque': (#e6f4eb, #b9ddc7, #70a987, #286342, #22563a, #1c4931, #153a26, #102c1c, #0a1e13)
 );
 
-// Para qué se usa cada gama. No tienen valor propio: cada tono apunta al mismo tono de su gama.
-$colores-semanticos: (
-  'principal': 'azul',
-  'alternativo': 'pizarra',
-  'destacado': 'azul',
-  'peligroso': 'rojo',
+// Familias de fuente
+$fuentes: (
+  'sans-serif': (Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif),
+  'monospace': (SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace),
+  'serif': (Palatino, "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", Times, serif)
 );
 
-// La letra se descarga en index.html; las demás son por si no llega.
-$familia-sans: Roboto, 'Helvetica Neue', sans-serif;
-
-// En rem, para respetar el tamaño de letra que el usuario tenga en su navegador.
-$font-sizes: (
-  0.688rem,
-  0.75rem,
-  0.875rem,
-  1rem,
-  1.375rem,
-  1.5rem,
-  1.75rem,
-  2rem,
-  2.25rem,
-  2.812rem,
-  3.562rem
-);
-
-$paddings: (0px, 4px, 8px, 12px, 16px, 20px, 24px, 28px, 32px, 36px, 40px);
-
-// El último es para las formas redondeadas del todo, como los botones.
-$border-radius: (4px, 8px, 12px, 16px, 28px, 9999px);
-
-// De sin sombra (0) a la más alta (5).
+// Sombras de Material, de 0 a 5.
 $box-shadows: (
   (0 0 0 0 rgba(#000, 0.2), 0 0 0 0 rgba(#000, 0.14), 0 0 0 0 rgba(#000, 0.12)),
   (0 2px 1px -1px rgba(#000, 0.2), 0 1px 1px 0 rgba(#000, 0.14), 0 1px 3px 0 rgba(#000, 0.12)),

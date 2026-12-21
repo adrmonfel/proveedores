@@ -60,7 +60,7 @@ Primero la comunidad autónoma, después la provincia y después el municipio (A
 - **Hay que elegir uno de la lista.** Un texto que no está en ella es un error, porque no tiene código.
 - **Si solo hay una opción, se elige sola.** Pasa con la provincia en las comunidades que tienen una sola, como la Región de Murcia o la Comunidad de Madrid. En Ceuta y en Melilla pasa también con el municipio: basta con elegir la comunidad.
 
-- **Una vez aceptado, se enseña con su provincia entre paréntesis y su comunidad**, en orden natural: «Municipio elegido: Yecla (Murcia), Región de Murcia». Si no se sabe la comunidad, se enseña sin ella.
+- **Una vez aceptado, se enseña el nombre del municipio y debajo su provincia y su comunidad**, en orden natural. Por ejemplo, «Yecla» y «Murcia · Región de Murcia». Si no se sabe la comunidad, se enseña solo la provincia como localización. Mientras no haya un municipio aceptado, se indica que todavía falta elegirlo y cómo hacerlo.
 - **«Limpiar» deja la página vacía**, como recién abierta: los tres campos sin nada, sin municipio aceptado y sin él en la dirección. «Cancelar» ya no recupera nada.
 
 Se puede probar en `/territorios`, que es también la página de inicio. Es una página de muestra: se retira cuando llegue el registro de clientes.

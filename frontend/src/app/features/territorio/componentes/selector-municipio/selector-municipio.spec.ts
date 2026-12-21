@@ -53,9 +53,15 @@ const SIN_CONEXION = 'No se ha podido conectar con el servidor';
 
 @Component({
   imports: [FormField, SelectorMunicipio],
-  template: `<mlt-selector-municipio [formField]="campos.municipio" />`,
+  template: `
+    @if (descripcionId(); as id) {
+      <p [id]="id">Descripción externa</p>
+    }
+    <mf-selector-municipio [formField]="campos.municipio" [descripcionId]="descripcionId()" />
+  `,
 })
 class Formulario {
+  readonly descripcionId = signal<string | undefined>(undefined);
   readonly desactivado = signal(false);
   readonly datos = signal({ municipio: '' });
   readonly campos = form(this.datos, (ruta) => {
@@ -193,7 +199,11 @@ describe('SelectorMunicipio', () => {
     Promise.all([comunidad, provincia, municipio].map((campo) => campo.isDisabled()));
   const errores = async () =>
     (await Promise.all(marcos.map((marco) => marco.getTextErrors()))).flat();
-  const enviar = () => submit(formulario.campos, async () => undefined);
+  const enviar = () =>
+    submit(formulario.campos, {
+      action: async () => undefined,
+      onInvalid: () => selector().mostrarErrores(),
+    });
 
   const pagina = () => fixture.nativeElement as HTMLElement;
   const entradas = () => [...pagina().querySelectorAll('input')];
@@ -272,6 +282,7 @@ describe('SelectorMunicipio', () => {
       await municipio.clear();
       await municipio.enterText('zzz');
       await salir(municipio);
+      await enviar();
       expect(await errores()).toEqual([FALTA_MUNICIPIO]);
 
       await provincia.clear();
@@ -287,6 +298,7 @@ describe('SelectorMunicipio', () => {
       await provincia.clear();
       await provincia.enterText('zzz');
       await salir(provincia);
+      await enviar();
       expect(await errores()).toEqual([FALTA_PROVINCIA]);
 
       await comunidad.clear();
@@ -426,25 +438,25 @@ describe('SelectorMunicipio', () => {
   });
 
   describe('los errores', () => {
-    it('salen al salir de cada campo vacío, sin marcar el del formulario', async () => {
+    it('no salen al salir de cada campo vacío, sin marcar el del formulario', async () => {
       await crear();
       await comunidad.focus();
       await salir(comunidad);
-      expect(await errores()).toEqual([FALTA_COMUNIDAD]);
+      expect(await errores()).toEqual([]);
 
       await elegirComunidad('Comunitat Valenciana', '10');
       expect(await errores()).toEqual([]);
 
       await provincia.focus();
       await salir(provincia);
-      expect(await errores()).toEqual([FALTA_PROVINCIA]);
+      expect(await errores()).toEqual([]);
 
       await elegirProvincia('Alicante/Alacant', '03');
       expect(await errores()).toEqual([]);
 
       await municipio.focus();
       await salir(municipio);
-      expect(await errores()).toEqual([FALTA_MUNICIPIO]);
+      expect(await errores()).toEqual([]);
       expect(estado().touched()).toBe(false);
     });
 
@@ -453,35 +465,68 @@ describe('SelectorMunicipio', () => {
       await municipio.clear();
       await municipio.enterText('zzz');
       await salir(municipio);
+      expect(await errores()).toEqual([]);
+      await enviar();
       expect(await errores()).toEqual([FALTA_MUNICIPIO]);
       expect(estado().valid()).toBe(false);
 
       await provincia.clear();
       await provincia.enterText('zzz');
       await salir(provincia);
+      expect(await errores()).toEqual([]);
+      await enviar();
       expect(await errores()).toEqual([FALTA_PROVINCIA]);
 
       await comunidad.clear();
       await comunidad.enterText('zzz');
       await salir(comunidad);
+      expect(await errores()).toEqual([]);
+      await enviar();
       expect(await errores()).toEqual([FALTA_COMUNIDAD]);
     });
 
-    it('al enviar sin nada sale solo el de la comunidad, y al elegir cada campo, el del siguiente', async () => {
+    it('en cada envío sale solo el primer error, y al corregirlo no aparece el siguiente', async () => {
       await crear();
 
       expect(await enviar()).toBe(false);
       expect(await errores()).toEqual([FALTA_COMUNIDAD]);
 
       await elegirComunidad('Comunitat Valenciana', '10');
+      expect(await errores()).toEqual([]);
+      expect(await enviar()).toBe(false);
       expect(await errores()).toEqual([FALTA_PROVINCIA]);
 
       await elegirProvincia('Alicante/Alacant', '03');
+      expect(await errores()).toEqual([]);
+      expect(await enviar()).toBe(false);
       expect(await errores()).toEqual([FALTA_MUNICIPIO]);
 
       await municipio.selectOption({ text: 'Albatera' });
       expect(await errores()).toEqual([]);
       expect(await enviar()).toBe(true);
+    });
+
+    it('al enviar con comunidad y corregir provincia no aparece el error de municipio', async () => {
+      await crear();
+      await elegirComunidad('Comunitat Valenciana', '10');
+      expect(await enviar()).toBe(false);
+      expect(await errores()).toEqual([FALTA_PROVINCIA]);
+
+      await elegirProvincia('Alicante/Alacant', '03');
+      expect(await errores()).toEqual([]);
+      expect(await enviar()).toBe(false);
+      expect(await errores()).toEqual([FALTA_MUNICIPIO]);
+    });
+
+    it('al entrar y salir de provincia vacía sin enviar no aparece su error', async () => {
+      await crear();
+      await elegirComunidad('Comunitat Valenciana', '10');
+      await provincia.focus();
+      await salir(provincia);
+      expect(await errores()).toEqual([]);
+
+      expect(await enviar()).toBe(false);
+      expect(await errores()).toEqual([FALTA_PROVINCIA]);
     });
 
     it('al enviar sin municipio sale el suyo, también si ya se había pasado por los campos', async () => {
@@ -729,53 +774,97 @@ describe('SelectorMunicipio', () => {
     });
   });
 
-  describe('la pista y «Cargando…»', () => {
-    const PISTA = 'Escribe para buscar';
+  describe('la descripción y «Cargando…»', () => {
+    const SIN_PISTA = undefined;
     const CARGANDO = 'Cargando…';
+
+    it('identifica el grupo y lo asocia al enunciado, con un identificador por instancia', async () => {
+      await crear();
+      const grupo = pagina().querySelector('[role="group"]');
+      const id = grupo?.getAttribute('aria-describedby');
+      expect(grupo?.getAttribute('aria-label')).toBe('Selección de municipio');
+      expect(id).toBeTruthy();
+      expect(
+        pagina()
+          .querySelector('#' + id)
+          ?.textContent?.trim(),
+      ).toBe(
+        'Selecciona un municipio. Puedes escribir en cada campo para buscar.',
+      );
+      expect(grupo?.querySelectorAll('input')).toHaveLength(3);
+      expect(entradas().map((entrada) => entrada.placeholder)).toEqual([
+        'Ej. Comunitat Valenciana',
+        'Ej. Valencia/València',
+        'Ej. València',
+      ]);
+      expect(await pistas()).toEqual([SIN_PISTA, SIN_PISTA, SIN_PISTA]);
+
+      const otra = TestBed.createComponent(Formulario);
+      TestBed.tick();
+      http.expectOne('/api/comunidades').flush(COMUNIDADES);
+      await otra.whenStable();
+      const otroGrupo = (otra.nativeElement as HTMLElement).querySelector('[role="group"]');
+      expect(otroGrupo?.getAttribute('aria-describedby')).toBeTruthy();
+      expect(otroGrupo?.getAttribute('aria-describedby')).not.toBe(id);
+      otra.destroy();
+    });
+
+    it('asocia el grupo a una descripción externa sin repetirla dentro del selector', async () => {
+      await crear();
+      formulario.descripcionId.set('descripcion-externa');
+      await fixture.whenStable();
+
+      const grupo = pagina().querySelector('[role="group"]');
+      expect(grupo?.getAttribute('aria-describedby')).toBe('descripcion-externa');
+      expect(pagina().querySelector('#descripcion-externa')?.textContent?.trim()).toBe(
+        'Descripción externa',
+      );
+      expect(pagina().querySelector('mf-selector-municipio > p')).toBeNull();
+    });
 
     it('con un valor inicial, «Cargando…» pasa de un campo al siguiente según llegan las listas', async () => {
       arrancar('46250');
-      expect(await pistas()).toEqual([CARGANDO, PISTA, PISTA]);
+      expect(await pistas()).toEqual([CARGANDO, SIN_PISTA, SIN_PISTA]);
 
       await responderComunidades();
       await responderBusqueda('46250', '10');
-      expect(await pistas()).toEqual([PISTA, CARGANDO, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, CARGANDO, SIN_PISTA]);
 
       await responderProvincias('10');
-      expect(await pistas()).toEqual([PISTA, PISTA, CARGANDO]);
+      expect(await pistas()).toEqual([SIN_PISTA, SIN_PISTA, CARGANDO]);
 
       await responderMunicipios('46');
-      expect(await pistas()).toEqual([PISTA, PISTA, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, SIN_PISTA, SIN_PISTA]);
       await buscarCampos();
       expect(await textos()).toEqual(VALENCIA);
     });
 
-    it('tras enviar sin nada, al elegir la comunidad sale «Cargando…» bajo la provincia y, al llegar la lista, su error', async () => {
+    it('tras enviar sin nada, al elegir la comunidad sale «Cargando…» bajo la provincia y se quita al llegar la lista', async () => {
       await crear();
       await enviar();
-      expect(await pistas()).toEqual([FALTA_COMUNIDAD, PISTA, PISTA]);
+      expect(await pistas()).toEqual([FALTA_COMUNIDAD, SIN_PISTA, SIN_PISTA]);
 
       await elegir(comunidad, 'Comunitat Valenciana');
-      expect(await pistas()).toEqual([PISTA, CARGANDO, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, CARGANDO, SIN_PISTA]);
 
       await responderProvincias('10');
-      expect(await pistas()).toEqual([PISTA, FALTA_PROVINCIA, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, SIN_PISTA, SIN_PISTA]);
     });
 
     it('si falla una lista deja de salir «Cargando…», y vuelve a salir al pulsar «Reintentar»', async () => {
       await crear();
       await elegir(comunidad, 'Comunitat Valenciana');
-      expect(await pistas()).toEqual([PISTA, CARGANDO, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, CARGANDO, SIN_PISTA]);
 
       await fallar('/api/comunidades/10/provincias');
       await fixture.whenStable();
-      expect(await pistas()).toEqual([PISTA, PISTA, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, SIN_PISTA, SIN_PISTA]);
 
       botonReintentar()?.click();
-      expect(await pistas()).toEqual([PISTA, CARGANDO, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, CARGANDO, SIN_PISTA]);
 
       await responderProvincias('10');
-      expect(await pistas()).toEqual([PISTA, PISTA, PISTA]);
+      expect(await pistas()).toEqual([SIN_PISTA, SIN_PISTA, SIN_PISTA]);
     });
   });
 

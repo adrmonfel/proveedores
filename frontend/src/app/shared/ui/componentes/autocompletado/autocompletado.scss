@@ -5,3 +5,17 @@
 mat-form-field {
   width: 100%;
 }
+
+.lupa {
+  display: block;
+  box-sizing: content-box;
+  padding-inline-start: var(--mf-sys-padding-3);
+  width: var(--mf-sys-size-6);
+  height: var(--mf-sys-size-6);
+  color: var(--mf-sem-color-texto-secundario);
+  pointer-events: none;
+}
+
+mat-form-field:has(input:disabled) .lupa {
+  opacity: var(--mf-sys-opacity-5);
+}

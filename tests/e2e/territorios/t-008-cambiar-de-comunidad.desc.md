@@ -16,7 +16,7 @@ En la página `/territorios`, la provincia y el municipio dependen de la comunid
 
 **Steps:**
   1. Abrir `/territorios`, elegir «Comunitat Valenciana», «Valencia/València» y «València» y pulsar «Aceptar»
-    - expect: la URL es `/territorios?municipio=46250` y se ve «Municipio elegido: València (Valencia/València), Comunitat Valenciana»
+    - expect: la URL es `/territorios?municipio=46250` y se ve «Municipio elegido», «València» y «Valencia/València · Comunitat Valenciana»
   2. Pulsar «Comunidad autónoma» y, en la lista, la opción «Aragón»
     - expect: «Comunidad autónoma» tiene «Aragón»
     - expect: «Provincia» está vacío y activado, y «Municipio», vacío y desactivado

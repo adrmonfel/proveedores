@@ -15,7 +15,7 @@ test('t-001-elegir-municipio', async ({ page }) => {
     await expect(provincia).toBeDisabled();
     await expect(municipio).toHaveValue('');
     await expect(municipio).toBeDisabled();
-    await expect(estado).toHaveText('');
+    await expect(estado).toHaveText(/^Aún no has elegido ningún municipio\s*Elige la comunidad, la provincia y el municipio, y pulsa Aceptar\.$/);
   });
 
   await test.step('Escribir «valencia» en «Comunidad autónoma» → solo sale «Comunitat Valenciana»', async () => {
@@ -52,7 +52,7 @@ test('t-001-elegir-municipio', async ({ page }) => {
     await page.getByRole('option', { name: 'València', exact: true }).click();
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page).toHaveURL('/territorios?municipio=46250');
-    await expect(estado).toHaveText('Municipio elegido: València (Valencia/València), Comunitat Valenciana');
+    await expect(estado).toHaveText(/^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/);
   });
 
   await test.step('Recargar la página → siguen elegidos los tres', async () => {
@@ -61,6 +61,6 @@ test('t-001-elegir-municipio', async ({ page }) => {
     await expect(comunidad).toHaveValue('Comunitat Valenciana');
     await expect(provincia).toHaveValue('Valencia/València');
     await expect(municipio).toHaveValue('València');
-    await expect(estado).toHaveText('Municipio elegido: València (Valencia/València), Comunitat Valenciana');
+    await expect(estado).toHaveText(/^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/);
   });
 });

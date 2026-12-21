@@ -2,7 +2,7 @@
 
 ## Application Overview
 
-«Limpiar», en la página `/territorios`, deja la página como recién abierta: los tres campos vacíos, la provincia y el municipio desactivados, sin texto de municipio elegido y sin `municipio` en la URL. Después, «Cancelar» ya no recupera el municipio que se había aceptado. La aplicación no tiene login.
+«Limpiar», en la página `/territorios`, deja la página como recién abierta: los tres campos vacíos, la provincia y el municipio desactivados, con el estado vacío en la tarjeta de resultado y sin `municipio` en la URL. Después, «Cancelar» ya no recupera el municipio que se había aceptado. La aplicación no tiene login.
 
 ## Test Scenarios
 
@@ -16,10 +16,10 @@
 
 **Steps:**
   1. Abrir `/territorios`, elegir «Comunitat Valenciana», «Valencia/València» y «València» y pulsar «Aceptar»
-    - expect: la URL es `/territorios?municipio=46250` y se ve «Municipio elegido: València (Valencia/València), Comunitat Valenciana»
+    - expect: la URL es `/territorios?municipio=46250` y se ve «Municipio elegido», «València» y «Valencia/València · Comunitat Valenciana»
   2. Pulsar «Limpiar»
     - expect: los tres campos están vacíos, y «Provincia» y «Municipio» desactivados
-    - expect: el `status` está vacío
+    - expect: el `status` muestra «Aún no has elegido ningún municipio» y las instrucciones
     - expect: la URL es `/territorios`
   3. Elegir «Comunitat Valenciana», «Valencia/València» y «Gandia», sin aceptar, y pulsar «Cancelar»
     - expect: la página queda igual que en el paso 2

@@ -17,7 +17,7 @@ test('t-003-cancelar', async ({ page }) => {
     await expect(comunidad).toHaveValue('Comunitat Valenciana');
     await expect(provincia).toHaveValue('Valencia/València');
     await expect(municipio).toHaveValue('València');
-    await expect(estado).toHaveText('Municipio elegido: València (Valencia/València), Comunitat Valenciana');
+    await expect(estado).toHaveText(/^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/);
     await expect(page).toHaveURL('/territorios?municipio=46250');
   }
 
@@ -37,7 +37,7 @@ test('t-003-cancelar', async ({ page }) => {
     await elegir(municipio, 'alcala', 'Alcalá de Henares');
     await expect(comunidad).toHaveValue('Madrid, Comunidad de');
     await expect(provincia).toHaveValue('Madrid');
-    await expect(estado).toHaveText('Municipio elegido: València (Valencia/València), Comunitat Valenciana');
+    await expect(estado).toHaveText(/^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/);
   });
 
   await test.step('Pulsar «Cancelar» → vuelve a lo aceptado', async () => {

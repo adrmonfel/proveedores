@@ -6,6 +6,11 @@ import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { App } from './app';
 import { appConfig } from './app.config';
+// Carga los módulos de las rutas durante la preparación de la suite. El router sigue
+// recorriendo las rutas reales de carga diferida en el test de navegación.
+import './shared/common/main-layout/main-layout';
+import './features/territorio/paginas/territorio.routes';
+import './features/territorio/paginas/territorio-elegir/territorio-elegir';
 
 describe('App', () => {
   beforeEach(() => {
@@ -34,8 +39,10 @@ describe('App', () => {
     expect(TestBed.inject(Router).url).toBe('/territorios');
     expect(TestBed.inject(Title).getTitle()).toBe('Elegir un municipio - Mestral Fusta');
     expect(pagina.querySelector('main h1')?.textContent).toBe('Elegir un municipio');
-    expect(pagina.querySelector('header')?.textContent?.trim()).toBe('Mestral Fusta');
+    expect(pagina.querySelector('header')?.textContent?.trim()).toBe('mestralfusta');
     expect(pagina.querySelector('main')).not.toBeNull();
+    expect(pagina.querySelector('nav a')?.getAttribute('aria-current')).toBe('page');
+    expect(pagina.querySelector('footer')?.textContent).toContain('© 2026 Mestral Fusta');
   });
 
   it('escribe las fechas en español y el dinero en euros', async () => {

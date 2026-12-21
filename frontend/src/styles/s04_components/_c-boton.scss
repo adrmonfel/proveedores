@@ -1,0 +1,104 @@
+.c-boton {
+  // Tokens de diseño del componente.
+  @each $funcion, $gama in ('normal': 'principal', 'alternativa': 'alternativo', 'peligrosa': 'peligroso') {
+    --mf-boton-color-#{$funcion}: var(--mf-sem-color-#{$gama}-4);
+    --mf-boton-color-#{$funcion}-hover: var(--mf-sem-color-#{$gama}-3);
+    --mf-boton-borde-#{$funcion}: var(--mf-sem-color-#{$gama}-7);
+    --mf-boton-texto-#{$funcion}: var(--mf-sem-color-#{$gama}-8);
+  }
+  --mf-boton-texto-primaria: var(--mf-sem-color-texto);
+  --mf-boton-font-family: var(--mf-sem-font);
+  --mf-boton-font-size: var(--mf-sys-font-size-3);
+  --mf-boton-font-weight: var(--mf-sys-font-weight-6);
+  --mf-boton-padding-vertical: var(--mf-sys-padding-2);
+  --mf-boton-padding-horizontal: var(--mf-sys-padding-4);
+  --mf-boton-border-width: var(--mf-sem-border-width);
+  --mf-boton-border-radius: var(--mf-sem-border-radius);
+  --mf-boton-sombra: 0 2px 2px color-mix(in srgb, var(--mf-sem-color-sombra) 20%, transparent);
+  --mf-boton-sombra-activa: inset 0 2px 3px color-mix(in srgb, var(--mf-sem-color-sombra) 20%, transparent);
+  --mf-boton-foco: var(--mf-sem-color-foco);
+  --mf-boton-opacity-disabled: var(--mf-sys-opacity-6);
+
+  // Estado privado por defecto: normal y primaria.
+  --mf-boton-privateState-color: var(--mf-boton-color-normal);
+  --mf-boton-privateState-color-hover: var(--mf-boton-color-normal-hover);
+  --mf-boton-privateState-color-borde: var(--mf-boton-borde-normal);
+  --mf-boton-privateState-color-texto: var(--mf-boton-texto-normal);
+  --mf-boton-privateState-background-color: var(--mf-boton-privateState-color);
+  --mf-boton-privateState-border-color: transparent;
+  --mf-boton-privateState-text-color: var(--mf-boton-texto-primaria);
+  --mf-boton-privateState-box-shadow: var(--mf-boton-sombra);
+  --mf-boton-privateState-text-decoration: none;
+
+  display: inline-block;
+  cursor: pointer;
+  font-family: var(--mf-boton-font-family);
+  font-size: var(--mf-boton-font-size);
+  font-weight: var(--mf-boton-font-weight);
+  padding: var(--mf-boton-padding-vertical) var(--mf-boton-padding-horizontal);
+  border: var(--mf-boton-border-width) solid var(--mf-boton-privateState-border-color);
+  border-radius: var(--mf-boton-border-radius);
+  background-color: var(--mf-boton-privateState-background-color);
+  color: var(--mf-boton-privateState-text-color);
+  box-shadow: var(--mf-boton-privateState-box-shadow);
+  text-decoration: var(--mf-boton-privateState-text-decoration);
+}
+
+// La función elige el color de fondo, borde y texto.
+@each $funcion in ('normal', 'alternativa', 'peligrosa') {
+  .c-boton--funcion-#{$funcion} {
+    --mf-boton-privateState-color: var(--mf-boton-color-#{$funcion});
+    --mf-boton-privateState-color-hover: var(--mf-boton-color-#{$funcion}-hover);
+    --mf-boton-privateState-color-borde: var(--mf-boton-borde-#{$funcion});
+    --mf-boton-privateState-color-texto: var(--mf-boton-texto-#{$funcion});
+  }
+}
+
+// La importancia decide qué colores son visibles y qué relieve tiene el botón.
+.c-boton--importancia-primaria {
+  --mf-boton-privateState-background-color: var(--mf-boton-privateState-color);
+  --mf-boton-privateState-border-color: transparent;
+  --mf-boton-privateState-text-color: var(--mf-boton-texto-primaria);
+  --mf-boton-privateState-box-shadow: var(--mf-boton-sombra);
+}
+
+.c-boton--importancia-secundaria,
+.c-boton--importancia-terciaria {
+  --mf-boton-privateState-background-color: transparent;
+  --mf-boton-privateState-text-color: var(--mf-boton-privateState-color-texto);
+  --mf-boton-privateState-box-shadow: none;
+}
+
+.c-boton--importancia-secundaria {
+  --mf-boton-privateState-border-color: var(--mf-boton-privateState-color-borde);
+}
+
+.c-boton--importancia-terciaria {
+  --mf-boton-privateState-border-color: transparent;
+}
+
+.c-boton:not(:disabled):hover {
+  --mf-boton-privateState-background-color: var(--mf-boton-privateState-color-hover);
+}
+
+.c-boton:not(:disabled):active {
+  --mf-boton-privateState-background-color: var(--mf-boton-privateState-color);
+  --mf-boton-privateState-box-shadow: var(--mf-boton-sombra-activa);
+}
+
+// Las variantes planas mantienen el fondo transparente y el texto oscuro.
+.c-boton:is(.c-boton--importancia-secundaria, .c-boton--importancia-terciaria):not(:disabled):is(:hover, :active) {
+  --mf-boton-privateState-background-color: transparent;
+  --mf-boton-privateState-box-shadow: none;
+  --mf-boton-privateState-text-decoration: underline;
+}
+
+.c-boton:focus-visible {
+  outline: var(--mf-sys-border-width-2) solid var(--mf-boton-foco);
+  outline-offset: var(--mf-sys-size-2);
+}
+
+.c-boton:disabled {
+  cursor: default;
+  opacity: var(--mf-boton-opacity-disabled);
+}

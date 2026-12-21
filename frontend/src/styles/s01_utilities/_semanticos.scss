@@ -1,0 +1,44 @@
+// ==============================================================
+// s01_utilities/_semanticos.scss
+// Decisiones de significado del tema: lo semantico y los
+// defaults. Los valores crudos estan en _variables.scss
+// ==============================================================
+
+// Cada significado apunta a una gama de valores.
+$colores-semanticos: (
+  'principal': 'lima',
+  'alternativo': 'neutros-calidos',
+  'peligroso': 'rojo',
+  'exito': 'verde-bosque',
+  'aviso': 'amarillo'
+);
+
+// Defaults del sistema: cada propiedad y el paso de su escala
+// que usa el sistema por defecto
+$defaults: (
+  'font': 'sans-serif',
+  'font-size': 4,
+  'padding': 3,
+  'border-width': 1,
+  'border-radius': 4,
+  'duration': 3
+);
+
+// Colores de uso del tema claro. Cada significado referencia un valor del sistema.
+$colores-uso: (
+  'fondo': 'neutros-calidos-1',
+  'superficie': 'blanco-1',
+  'superficie-baja': 'neutros-calidos-2',
+  'superficie-media': 'neutros-calidos-3',
+  'superficie-alta': 'neutros-calidos-4',
+  'texto': 'neutros-calidos-8',
+  'texto-secundario': 'neutros-calidos-6',
+  'borde': 'neutros-calidos-5',
+  'foco': 'neutros-calidos-7',
+  'marca': 'lima-4',
+  'cabecera': 'neutros-calidos-8',
+  'sobre-oscuro': 'neutros-calidos-1',
+  'sombra': 'negro-7'
+);
+
+$color-scheme: light;

@@ -1,0 +1,39 @@
+// ==============================================================
+// s06_global/_g--color.scss
+// Globales de color: texto, fondo y borde de toda la paleta y de
+// los colores semanticos
+// ==============================================================
+
+@use "sass:list";
+@use "sass:map";
+@use "../s01_utilities/index" as utilidades;
+
+// Colores de la paleta: cada gama con todos sus tonos
+@each $nombre, $tonos in utilidades.$colores {
+  @for $i from 1 through list.length($tonos) {
+    .g--color-#{$nombre}-#{$i} {
+      color: var(--mf-sys-color-#{$nombre}-#{$i}) !important;
+    }
+    .g--background-color-#{$nombre}-#{$i} {
+      background-color: var(--mf-sys-color-#{$nombre}-#{$i}) !important;
+    }
+    .g--border-color-#{$nombre}-#{$i} {
+      border-color: var(--mf-sys-color-#{$nombre}-#{$i}) !important;
+    }
+  }
+}
+
+// Colores semanticos: el token semantico apunta a su gama
+@each $nombre, $gama in utilidades.$colores-semanticos {
+  @for $i from 1 through list.length(map.get(utilidades.$colores, $gama)) {
+    .g--color-#{$nombre}-#{$i} {
+      color: var(--mf-sem-color-#{$nombre}-#{$i}) !important;
+    }
+    .g--background-color-#{$nombre}-#{$i} {
+      background-color: var(--mf-sem-color-#{$nombre}-#{$i}) !important;
+    }
+    .g--border-color-#{$nombre}-#{$i} {
+      border-color: var(--mf-sem-color-#{$nombre}-#{$i}) !important;
+    }
+  }
+}

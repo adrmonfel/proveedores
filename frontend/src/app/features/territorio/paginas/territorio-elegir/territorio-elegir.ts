@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
-import { MatButton } from '@angular/material/button';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { nombreNatural } from '../../../../shared/common/nombre-natural/nombre-natural';
 import {
@@ -19,12 +19,13 @@ import {
 } from '../../componentes/selector-municipio/selector-municipio';
 
 /**
- * Página de muestra, para ver y probar `mlt-selector-municipio`. Se retira cuando llegue el
+ * Página de muestra, para ver y probar `mf-selector-municipio`. Se retira cuando llegue el
  * registro de clientes. El municipio aceptado se guarda en la URL: `/territorios?municipio=46250`.
  */
 @Component({
-  imports: [FormField, FormRoot, MatButton, SelectorMunicipio],
+  imports: [FormField, FormRoot, SelectorMunicipio],
   templateUrl: './territorio-elegir.html',
+  styleUrl: './territorio-elegir.scss',
 })
 export class TerritorioElegir {
   private readonly router = inject(Router);
@@ -34,7 +35,10 @@ export class TerritorioElegir {
 
   private readonly datos = signal({ municipio: '' });
   protected readonly campos = form(this.datos, (ruta) => required(ruta.municipio), {
-    submission: { action: () => this.aceptar() },
+    submission: {
+      action: () => this.aceptar(),
+      onInvalid: () => this.selector()?.mostrarErrores(),
+    },
   });
 
   private readonly selector = viewChild(SelectorMunicipio);
@@ -50,15 +54,19 @@ export class TerritorioElegir {
       [elegido, anterior?.value].find((municipio) => municipio?.codigo === codigo),
   });
 
-  /** «València (Valencia/València), Comunitat Valenciana»: sin la comunidad si no se sabe. */
-  protected readonly textoAceptado = computed(() => {
+  /** Nombre del municipio y su localización: sin la comunidad si no se sabe. */
+  protected readonly municipioAceptado = computed(() => {
     const municipio = this.aceptado();
     if (!municipio) {
-      return '';
+      return undefined;
     }
     const { nombre, provincia, comunidad } = municipio;
-    const texto = `Municipio elegido: ${nombreNatural(nombre)} (${nombreNatural(provincia)})`;
-    return comunidad === undefined ? texto : `${texto}, ${nombreNatural(comunidad)}`;
+    return {
+      nombre: nombreNatural(nombre),
+      localizacion: comunidad === undefined
+        ? nombreNatural(provincia)
+        : `${nombreNatural(provincia)} · ${nombreNatural(comunidad)}`,
+    };
   });
 
   constructor() {
@@ -88,8 +96,7 @@ export class TerritorioElegir {
       relativeTo: this.ruta,
       queryParams: { municipio: this.datos().municipio },
     });
-    // Enviar marca el campo como tocado: sin esto, al cambiar de comunidad o de provincia saldría
-    // ya el error.
+    // El municipio aceptado vuelve a ser el valor de partida del formulario.
     this.campos.municipio().reset();
   }
 }

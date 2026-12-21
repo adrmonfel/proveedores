@@ -1,23 +1,39 @@
-<div class="campos">
-  <mlt-autocompletado
+@if (!descripcionId()) {
+  <p class="descripcion" [id]="idDescripcion">
+    Selecciona un municipio. Puedes escribir en cada campo para buscar.
+  </p>
+}
+<div
+  class="campos"
+  role="group"
+  aria-label="Selección de municipio"
+  [attr.aria-describedby]="descripcionId() ?? idDescripcion"
+>
+  <mf-autocompletado
     [formField]="campos.comunidad"
     [opciones]="comunidades()"
     [cargando]="recursoComunidades.isLoading()"
+    [mostrarError]="campoConError() === 'comunidad'"
     etiqueta="Comunidad autónoma"
+    placeholder="Ej. Comunitat Valenciana"
     mensajeNoEstaEnLaLista="Elige una comunidad autónoma de la lista"
   />
-  <mlt-autocompletado
+  <mf-autocompletado
     [formField]="campos.provincia"
     [opciones]="provincias()"
     [cargando]="recursoProvincias.isLoading()"
+    [mostrarError]="campoConError() === 'provincia'"
     etiqueta="Provincia"
+    placeholder="Ej. Valencia/València"
     mensajeNoEstaEnLaLista="Elige una provincia de la lista"
   />
-  <mlt-autocompletado
+  <mf-autocompletado
     [formField]="campos.municipio"
     [opciones]="municipios()"
     [cargando]="recursoMunicipios.isLoading()"
+    [mostrarError]="campoConError() === 'municipio'"
     etiqueta="Municipio"
+    placeholder="Ej. València"
     mensajeNoEstaEnLaLista="Elige un municipio de la lista"
   />
 </div>
@@ -28,6 +44,12 @@
         <p>{{ mensaje }}</p>
       }
     </div>
-    <button matButton="outlined" type="button" (click)="reintentar()">Reintentar</button>
+    <button
+      class="c-boton c-boton--funcion-normal c-boton--importancia-secundaria"
+      type="button"
+      (click)="reintentar()"
+    >
+      Reintentar
+    </button>
   </div>
 }

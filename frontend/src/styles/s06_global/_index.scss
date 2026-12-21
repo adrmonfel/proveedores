@@ -1,1 +1,12 @@
-// Los modificadores globales (clases g--): un fichero por cada tipo.
+// ==============================================================
+// s06_global/_index.scss
+// Modificadores globales (g--): se cargan al final para poder
+// sobrescribir componentes y layouts
+// ==============================================================
+
+@forward "./_g--color.scss";
+@forward "./_g--text.scss";
+@forward "./_g--margin.scss";
+@forward "./_g--padding.scss";
+@forward "./_g--width.scss";
+@forward "./_g--overflow.scss";

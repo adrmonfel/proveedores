@@ -41,5 +41,5 @@ El error principal de la página `/territorios`: escribir en «Comunidad autóno
 
 **Notes:**
   - Solo sale el error del primer campo que falta: los siguientes están desactivados.
-  - Tras los pasos 3 y 6 ya se ve el error del campo siguiente, porque se ha pulsado «Aceptar» antes. Por eso los pasos 4 y 7 comprueban que se quita al escribir: así el de los pasos 5 y 8 es el del texto «Narnia».
+  - Tras corregir un campo no se ve el error del siguiente hasta volver a pulsar «Aceptar».
   - Un cambio de URL llega un poco después del clic, y comprobar enseguida que no ha cambiado podría no verlo. El paso 9 lo vuelve a comprobar tras recargar.

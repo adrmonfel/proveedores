@@ -3,11 +3,10 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
-import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { routes } from '../territorio.routes';
+import { TerritorioElegir } from './territorio-elegir';
 
 interface Opcion {
   codigo: string;
@@ -40,7 +39,8 @@ const MUNICIPIOS: Record<string, Opcion[]> = {
   ],
 };
 const VALENCIA = ['Comunitat Valenciana', 'Valencia/València', 'València'];
-const TEXTO_VALENCIA = 'Municipio elegido: València (Valencia/València), Comunitat Valenciana';
+const TEXTO_VALENCIA = /^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/;
+const TEXTO_VACIO = /^Aún no has elegido ningún municipio\s*Elige la comunidad, la provincia y el municipio, y pulsa Aceptar\.$/;
 
 describe('TerritorioElegir', () => {
   let pagina: RouterTestingHarness;
@@ -53,7 +53,7 @@ describe('TerritorioElegir', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClientTesting(),
-        provideRouter([{ path: 'territorios', loadChildren: () => routes }]),
+        provideRouter([{ path: 'territorios', component: TerritorioElegir }]),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -133,21 +133,26 @@ describe('TerritorioElegir', () => {
   }
 
   async function pulsar(text: string) {
-    const loader = TestbedHarnessEnvironment.loader(pagina.fixture);
-    await (await loader.getHarness(MatButtonHarness.with({ text }))).click();
+    await pagina.fixture.whenStable();
+    pulsarSinEsperar(text);
+    await pagina.fixture.whenStable();
   }
 
-  /** Para cuando al pulsar sale una petición, que el harness se quedaría esperando. */
+  /** Para cuando al pulsar sale una petición, que whenStable() se quedaría esperando. */
   function pulsarSinEsperar(texto: string) {
     const botones = pagina.routeNativeElement?.querySelectorAll('button') ?? [];
-    [...botones].find((boton) => boton.textContent?.trim() === texto)?.click();
+    const boton = [...botones].find((uno) => uno.textContent?.trim() === texto);
+    if (!boton) {
+      throw new Error(`No está el botón ${texto}`);
+    }
+    boton.click();
   }
 
   const url = () => TestBed.inject(Router).url;
   const textos = () =>
     Promise.all([comunidad, provincia, municipio].map((campo) => campo.getValue()));
   const estado = () =>
-    pagina.routeNativeElement?.querySelector('[role=status]')?.textContent?.trim();
+    pagina.routeNativeElement?.querySelector('[role=status]')?.textContent?.replace(/\s+/g, ' ').trim();
   async function errores() {
     const loader = TestbedHarnessEnvironment.loader(pagina.fixture);
     const campos = await loader.getAllHarnesses(MatFormFieldHarness);
@@ -157,7 +162,7 @@ describe('TerritorioElegir', () => {
   describe('Aceptar', () => {
     it('con los tres elegidos, pone el municipio en la URL y lo enseña', async () => {
       await entrar();
-      expect(estado()).toBe('');
+      expect(estado()).toMatch(TEXTO_VACIO);
       await elegirComunidad('Comunitat Valenciana', '10');
       await elegirProvincia('Valencia/València', '46');
       await elegirMunicipio('València');
@@ -166,7 +171,12 @@ describe('TerritorioElegir', () => {
       await pulsar('Aceptar');
 
       expect(url()).toBe('/territorios?municipio=46250');
-      expect(estado()).toBe(TEXTO_VALENCIA);
+      expect(estado()).toMatch(TEXTO_VALENCIA);
+      const resultado = pagina.routeNativeElement?.querySelector('[role=status]');
+      expect(resultado?.querySelector('.resultado__nombre')?.textContent?.trim()).toBe('València');
+      expect(resultado?.querySelector('.resultado__localizacion')?.textContent?.trim()).toBe(
+        'Valencia/València · Comunitat Valenciana',
+      );
       expect(await textos()).toEqual(VALENCIA);
       expect(await errores()).toEqual([]);
     });
@@ -191,7 +201,7 @@ describe('TerritorioElegir', () => {
       await pulsar('Aceptar');
 
       expect(url()).toBe('/territorios');
-      expect(estado()).toBe('');
+      expect(estado()).toMatch(TEXTO_VACIO);
       expect(await errores()).toEqual(['Elige una comunidad autónoma de la lista']);
     });
 
@@ -202,7 +212,20 @@ describe('TerritorioElegir', () => {
       await pulsar('Aceptar');
 
       expect(url()).toBe('/territorios?municipio=46250');
-      expect(estado()).toBe(TEXTO_VALENCIA);
+      expect(estado()).toMatch(TEXTO_VALENCIA);
+      expect(await errores()).toEqual(['Elige un municipio de la lista']);
+    });
+
+    it('al corregir la provincia tras aceptar no aparece el error de municipio hasta otro envío', async () => {
+      await entrar();
+      await elegirComunidad('Comunitat Valenciana', '10');
+      await pulsar('Aceptar');
+      expect(await errores()).toEqual(['Elige una provincia de la lista']);
+
+      await elegirProvincia('Valencia/València', '46');
+      expect(await errores()).toEqual([]);
+
+      await pulsar('Aceptar');
       expect(await errores()).toEqual(['Elige un municipio de la lista']);
     });
 
@@ -217,6 +240,45 @@ describe('TerritorioElegir', () => {
       await responderMunicipios('30');
       expect(await errores()).toEqual([]);
     });
+  });
+
+  it('agrupa el formulario en un panel y distribuye las acciones por importancia', async () => {
+    await entrar();
+    const panel = pagina.routeNativeElement?.querySelector('form.c-panel');
+    expect(panel?.classList.contains('g--max-width-500')).toBe(true);
+    expect(panel?.querySelector('h1')).toBeNull();
+    const titulo = pagina.routeNativeElement?.querySelector('h1');
+    expect(titulo?.textContent).toBe('Elegir un municipio');
+    expect(panel?.querySelector('[role=group]')?.querySelectorAll('input')).toHaveLength(3);
+    expect(panel?.querySelector('[role=status]')).toBeNull();
+    const resultado = pagina.routeNativeElement?.querySelector('.c-panel[role=status]');
+    expect(resultado).not.toBeNull();
+    expect(panel?.nextElementSibling).toBe(resultado);
+    const grupo = panel?.querySelector('[role=group]');
+    const descripcion = document.getElementById(grupo?.getAttribute('aria-describedby') ?? '');
+    expect(descripcion?.textContent?.trim()).toBe('Selecciona un municipio. Puedes escribir en cada campo para buscar.');
+    expect(panel?.contains(descripcion)).toBe(false);
+
+    const acciones = panel?.querySelector('.l-extremo--acciones');
+    const izquierda = acciones?.querySelectorAll<HTMLButtonElement>('.l-extremo__izquierda button');
+    const derecha = acciones?.querySelectorAll<HTMLButtonElement>('.l-extremo__derecha button');
+    expect([...(izquierda ?? [])].map((boton) => boton.textContent?.trim())).toEqual(['Limpiar']);
+    expect([...(derecha ?? [])].map((boton) => boton.textContent?.trim())).toEqual([
+      'Cancelar',
+      'Aceptar',
+    ]);
+    expect(
+      izquierda?.[0].matches('.c-boton--funcion-peligrosa.c-boton--importancia-terciaria'),
+    ).toBe(true);
+    expect(derecha?.[0].matches('.c-boton--funcion-normal.c-boton--importancia-terciaria')).toBe(
+      true,
+    );
+    expect(derecha?.[1].matches('.c-boton--funcion-normal.c-boton--importancia-primaria')).toBe(
+      true,
+    );
+    expect(izquierda?.[0].type).toBe('button');
+    expect(derecha?.[0].type).toBe('button');
+    expect(derecha?.[1].type).toBe('submit');
   });
 
   describe('Cancelar', () => {
@@ -240,7 +302,7 @@ describe('TerritorioElegir', () => {
       await elegirMunicipio('València');
       await pulsar('Aceptar');
       await elegirMunicipio('Gandia');
-      expect(estado()).toBe(TEXTO_VALENCIA);
+      expect(estado()).toMatch(TEXTO_VALENCIA);
 
       await pulsar('Cancelar');
 
@@ -260,7 +322,7 @@ describe('TerritorioElegir', () => {
       await responderMunicipios('46');
 
       expect(await textos()).toEqual(VALENCIA);
-      expect(estado()).toBe(TEXTO_VALENCIA);
+      expect(estado()).toMatch(TEXTO_VALENCIA);
       expect(url()).toBe('/territorios?municipio=46250');
     });
   });
@@ -274,7 +336,7 @@ describe('TerritorioElegir', () => {
       expect(await provincia.isDisabled()).toBe(true);
       expect(await municipio.isDisabled()).toBe(true);
       expect(await errores()).toEqual([]);
-      expect(estado()).toBe('');
+      expect(estado()).toMatch(TEXTO_VACIO);
       expect(url()).toBe('/territorios');
     }
 
@@ -380,7 +442,7 @@ describe('TerritorioElegir', () => {
       await responderProvincias('10');
       await responderMunicipios('46');
       expect(await textos()).toEqual(['Comunitat Valenciana', 'Valencia/València', 'Gandia']);
-      expect(estado()).toBe('Municipio elegido: Gandia (Valencia/València), Comunitat Valenciana');
+      expect(estado()).toMatch(/^Municipio elegido\s*Gandia\s*Valencia\/València · Comunitat Valenciana$/);
     });
   });
 
@@ -388,7 +450,7 @@ describe('TerritorioElegir', () => {
     it('escribe en orden natural los nombres con coma, y el campo los deja como el INE', async () => {
       await entrarConMunicipio('30043', '14');
 
-      expect(estado()).toBe('Municipio elegido: Yecla (Murcia), Región de Murcia');
+      expect(estado()).toMatch(/^Municipio elegido\s*Yecla\s*Murcia · Región de Murcia$/);
       expect(await comunidad.getValue()).toBe('Murcia, Región de');
     });
 
@@ -406,18 +468,18 @@ describe('TerritorioElegir', () => {
       await responderProvincias('10');
       await responderMunicipios('46');
       await buscarCampos();
-      expect(estado()).toBe('Municipio elegido: València (Valencia/València)');
+      expect(estado()).toMatch(/^Municipio elegido\s*València\s*Valencia\/València$/);
 
       await elegirMunicipio('Gandia');
       await pulsar('Cancelar');
       expect(await municipio.getValue()).toBe('València');
       expect(url()).toBe('/territorios?municipio=46250');
-      expect(estado()).toBe('Municipio elegido: València (Valencia/València)');
+      expect(estado()).toMatch(/^Municipio elegido\s*València\s*Valencia\/València$/);
 
       pulsarSinEsperar('Reintentar');
       await responder('/api/comunidades', COMUNIDADES);
       await pagina.fixture.whenStable();
-      expect(estado()).toBe(TEXTO_VALENCIA);
+      expect(estado()).toMatch(TEXTO_VALENCIA);
     });
   });
 
@@ -426,7 +488,7 @@ describe('TerritorioElegir', () => {
       await entrarConMunicipio('46250', '10');
 
       expect(await textos()).toEqual(VALENCIA);
-      expect(estado()).toBe(TEXTO_VALENCIA);
+      expect(estado()).toMatch(TEXTO_VALENCIA);
     });
 
     it.each([
@@ -443,7 +505,7 @@ describe('TerritorioElegir', () => {
       await buscarCampos();
       expect(await textos()).toEqual(['', '', '']);
       expect(await errores()).toEqual([]);
-      expect(estado()).toBe('');
+      expect(estado()).toMatch(TEXTO_VACIO);
 
       // Tampoco es lo último aceptado.
       await elegirComunidad('Comunitat Valenciana', '10');
@@ -464,14 +526,14 @@ describe('TerritorioElegir', () => {
       TestBed.inject(Location).back();
       await vi.waitFor(() => expect(url()).toBe('/territorios'));
       expect(await textos()).toEqual(['', '', '']);
-      expect(estado()).toBe('');
+      expect(estado()).toMatch(TEXTO_VACIO);
 
       TestBed.inject(Location).forward();
       await vi.waitFor(() => expect(url()).toBe('/territorios?municipio=46250'));
       await responderProvincias('10');
       await responderMunicipios('46');
       expect(await textos()).toEqual(VALENCIA);
-      expect(estado()).toBe(TEXTO_VALENCIA);
+      expect(estado()).toMatch(TEXTO_VALENCIA);
     });
   });
 });

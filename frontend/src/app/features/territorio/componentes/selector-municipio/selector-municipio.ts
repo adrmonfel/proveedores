@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, model, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import {
   disabled,
   form,
@@ -7,7 +7,7 @@ import {
   required,
   transformedValue,
 } from '@angular/forms/signals';
-import { MatButton } from '@angular/material/button';
+
 import { mensajesError } from '../../../../api/api';
 import { ComunidadApi } from '../../../../api/comunidad/comunidad-api';
 import { MunicipioApi } from '../../../../api/municipio/municipio-api';
@@ -16,6 +16,8 @@ import {
   Autocompletado,
   Opcion,
 } from '../../../../shared/ui/componentes/autocompletado/autocompletado';
+
+let siguienteIdDescripcion = 0;
 
 const NINGUNO = {
   comunidad: '',
@@ -40,25 +42,28 @@ export interface MunicipioElegido extends Opcion {
  * si falta algo por elegir.
  *
  * - El formulario que lo use tiene que poner `required` en su campo: así sabe que falta.
- * - Al enviar ese formulario sale el error del primer campo que falta, porque los siguientes están
- *   desactivados.
+ * - En el callback onInvalid del formulario se llama a mostrarErrores() para mostrar el primer
+ *   campo inválido. Al corregirlo desaparece su error hasta el próximo envío.
  * - Para volver a un valor anterior hay que usar `reset(valor)`. Con la provincia ya elegida y sin
  *   municipio el valor sigue siendo `''`, y poner otra vez `''` no cambiaría nada.
  * - Si le ponen un código que no existe, lo quita y deja los tres campos vacíos.
  */
 @Component({
-  imports: [Autocompletado, FormField, MatButton],
-  selector: 'mlt-selector-municipio',
+  imports: [Autocompletado, FormField],
+  selector: 'mf-selector-municipio',
   styleUrl: './selector-municipio.scss',
   templateUrl: './selector-municipio.html',
 })
 export class SelectorMunicipio implements FormValueControl<string> {
   readonly value = model('');
+  readonly descripcionId = input<string | undefined>();
+  protected readonly idDescripcion = `mf-selector-municipio-descripcion-${siguienteIdDescripcion++}`;
 
-  // Las pone Signal Forms. No hay `touch`: si salir de un campo marcara el del formulario, al
-  // enviarlo no cambiaría nada y aquí no se sabría que hay que enseñar los errores.
+  // Lo pone Signal Forms.
   readonly disabled = input(false);
-  readonly touched = input(false);
+  protected readonly campoConError = signal<'comunidad' | 'provincia' | 'municipio' | undefined>(
+    undefined,
+  );
 
   /**
    * La comunidad de cada municipio que ya se ha visto elegido. Con ella, `reset()` no tiene que
@@ -167,6 +172,9 @@ export class SelectorMunicipio implements FormValueControl<string> {
         }));
         this.campos.provincia().reset('');
         this.campos.municipio().reset('');
+        if (this.campoConError() !== 'comunidad') {
+          this.campoConError.set(undefined);
+        }
       });
     });
 
@@ -178,6 +186,9 @@ export class SelectorMunicipio implements FormValueControl<string> {
         const municipio = this.municipio();
         if (!municipio || provinciaDe(municipio) !== provincia) {
           this.campos.municipio().reset('');
+          if (this.campoConError() === 'municipio') {
+            this.campoConError.set(undefined);
+          }
         }
       });
     });
@@ -200,7 +211,10 @@ export class SelectorMunicipio implements FormValueControl<string> {
 
     effect(() => {
       if (this.noExiste()) {
-        untracked(() => this.campos().reset(NINGUNO));
+        untracked(() => {
+          this.campos().reset(NINGUNO);
+          this.campoConError.set(undefined);
+        });
       }
     });
 
@@ -211,19 +225,23 @@ export class SelectorMunicipio implements FormValueControl<string> {
       }
     });
 
-    // Al enviar el formulario se enseñan los errores de los tres campos. La provincia y el
-    // municipio se pueden activar o vaciar después, y entonces hay que volver a marcarlos.
     effect(() => {
-      if (!this.touched()) {
-        return;
-      }
-      const { comunidad, provincia, municipio } = this.campos;
-      for (const campo of [comunidad(), provincia(), municipio()]) {
-        if (!campo.disabled() && !campo.touched()) {
-          campo.markAsTouched();
-        }
+      const nombre = this.campoConError();
+      if (nombre && (this.campos[nombre]().disabled() || !this.campos[nombre]().invalid())) {
+        this.campoConError.set(undefined);
       }
     });
+  }
+
+  /** Se llama cada vez que el formulario intenta enviarse con un valor inválido. */
+  mostrarErrores(): void {
+    const nombres = ['comunidad', 'provincia', 'municipio'] as const;
+    this.campoConError.set(
+      nombres.find((nombre) => {
+        const campo = this.campos[nombre]();
+        return !campo.disabled() && campo.invalid();
+      }),
+    );
   }
 
   /** La llama Signal Forms para llevar el foco al campo: va al primero que falta. */
@@ -236,6 +254,7 @@ export class SelectorMunicipio implements FormValueControl<string> {
   /** La llama Signal Forms en el `reset()` del campo. Los códigos los repone `transformedValue`. */
   reset(): void {
     this.campos().reset();
+    this.campoConError.set(undefined);
   }
 
   protected reintentar(): void {

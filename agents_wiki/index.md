@@ -10,7 +10,7 @@ Tiene tres piezas:
 
 Además, `/tests/` tiene los tests de Playwright, que prueban la aplicación entera.
 
-Hoy están la base de datos, con las comunidades, las provincias y los municipios del INE, la API que lista las comunidades, las provincias de cada comunidad y los municipios de cada provincia, y que busca un municipio por su código, y el arranque con una sola orden. El frontend tiene una sola página, `/territorios`, para elegir un municipio con tres campos: comunidad autónoma, provincia y municipio. Es de muestra y se retira cuando llegue el registro de clientes.
+Hoy están la base de datos, con las comunidades, las provincias y los municipios del INE, la API que lista las comunidades, las provincias de cada comunidad y los municipios de cada provincia, y que busca un municipio por su código, y el arranque con una sola orden. El frontend tiene un sistema de diseño propio con Manrope local, marco de navegación adaptable y una sola página, `/territorios`, para elegir un municipio con tres campos: comunidad autónoma, provincia y municipio. Es de muestra y se retira cuando llegue el registro de clientes.
 
 Esta wiki documenta qué significan los conceptos del negocio, cómo está hecha cada pieza, cómo se arranca y se prueba, y por qué se ha decidido así.
 
@@ -28,13 +28,13 @@ Esta wiki documenta qué significan los conceptos del negocio, cómo está hecha
 
 ## Front
 
-- [Arquitectura del frontend](front/arquitectura.md) — Cómo está hecho el frontend: carpetas y quién importa a quién, rutas, peticiones con httpResource, tipos del contrato, formularios, cómo se usan los dos componentes para elegir de una lista y cómo se prueba
-- [Estilos](front/estilos.md) — Cómo se organizan los estilos: las seis carpetas, los tokens --mlt-sys-*, cómo se cambia un color o la letra, cómo se personaliza Material y cómo se añade un layout o un global
-- [Decisiones del frontend](front/ADR.md) — Por qué las carpetas y los estilos son los de DIW, los modelos son alias de los tipos del contrato, los formularios usan Signal Forms y se elige de una lista con un único autocompletado
+- [Arquitectura del frontend](front/arquitectura.md) — Cómo está hecho el frontend: carpetas, marco común de páginas, rutas, peticiones con httpResource, tipos del contrato, formularios y validación al enviar, selección de municipio y pruebas
+- [Estilos](front/estilos.md) — Sistema de diseño, tokens, jerarquía visual, tarjetas y acciones de formulario, contenedor de páginas, barra lateral, globales y personalización de Material
+- [Decisiones del frontend](front/ADR.md) — Por qué se siguen las carpetas y los estilos de DIW, el contrato de tipos, Signal Forms, un único autocompletado, los tres niveles de tokens y la composición de páginas con tarjetas independientes
 
 ## Común
 
 - [API](comun/api.md) — El contrato OpenAPI de la API, qué código se genera de él, cómo se añade un endpoint y qué formato tienen los errores
 - [Compilar y arrancar](comun/compilar-y-arrancar.md) — Qué hace cada orden de devops-desktop.sh, qué puertos usa cada worktree, qué se puede poner en el .env, dónde están los logs y qué dice el único README
-- [Tests](comun/tests.md) — Qué tests hay, dónde va cada uno y qué necesita, y cómo se escriben los de API y los e2e de Playwright
+- [Tests](comun/tests.md) — Qué tests hay, cómo se ejecutan durante las correcciones y al terminar, y cómo se escriben los de API y e2e de Playwright
 - [Decisiones comunes](comun/ADR.md) — Por qué la API sale de un contrato OpenAPI, los errores son ProblemDetail, la aplicación se opera con devops-desktop.sh, con puertos propios en cada worktree, y los tests de la aplicación entera van en tests/

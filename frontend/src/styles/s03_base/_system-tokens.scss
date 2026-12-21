@@ -1,23 +1,84 @@
-@use 'sass:list';
-@use 'sass:map';
-@use '../s01_utilities' as u;
+// ==============================================================
+// s03_base/_system-tokens.scss
+// Tokens de sistema del sistema (prefijo --mf-sys-): los valores
+// crudos. Se generan con bucles a partir de
+// s01_utilities/_variables.scss. Los significados estan en
+// s03_base/_system-tokens-semanticos.scss
+// ==============================================================
 
-// Los tokens de sistema. Los valores no se ponen aquí, sino en s01_utilities/_variables.scss.
+@use "sass:list";
+@use "sass:math";
+@use "sass:meta";
+@use "../s01_utilities" as utilidades;
+
 :root {
-  @each $gama, $tonos in u.$colores {
-    @include u.tokens-numerados('color-#{$gama}', $tonos);
-  }
-
-  @each $uso, $gama in u.$colores-semanticos {
-    @for $i from 1 through list.length(map.get(u.$colores, $gama)) {
-      --mlt-sys-color-#{$uso}-#{$i}: var(--mlt-sys-color-#{$gama}-#{$i});
+  // Colores de cada gama: un token por tono
+  @each $nombre, $tonos in utilidades.$colores {
+    @for $i from 1 through list.length($tonos) {
+      --mf-sys-color-#{$nombre}-#{$i}: #{list.nth($tonos, $i)};
     }
   }
 
-  --mlt-sys-font-default: #{u.$familia-sans};
+  // Familias de fuente
+  @each $nombre, $fuente in utilidades.$fuentes {
+    --mf-sys-font-#{$nombre}: #{meta.inspect($fuente)};
+  }
 
-  @include u.tokens-numerados('font-size', u.$font-sizes);
-  @include u.tokens-numerados('padding', u.$paddings, $desde: 0);
-  @include u.tokens-numerados('border-radius', u.$border-radius);
-  @include u.tokens-numerados('box-shadow', u.$box-shadows, $desde: 0);
+  // Tamanos de letra
+  @for $i from 1 through list.length(utilidades.$font-sizes) {
+    --mf-sys-font-size-#{$i}: #{list.nth(utilidades.$font-sizes, $i)};
+  }
+
+  // Espaciados: sirven tanto de padding y margin como de gap
+  @for $i from 0 through list.length(utilidades.$espaciados) - 1 {
+    --mf-sys-padding-#{$i}: #{list.nth(utilidades.$espaciados, $i + 1)};
+    --mf-sys-margin-#{$i}: #{list.nth(utilidades.$espaciados, $i + 1)};
+    --mf-sys-gap-#{$i}: #{list.nth(utilidades.$espaciados, $i + 1)};
+  }
+
+  // Tamanos (los anchos de borde usan esta escala)
+  @for $i from 0 through list.length(utilidades.$sizes) - 1 {
+    --mf-sys-size-#{$i}: #{list.nth(utilidades.$sizes, $i + 1)};
+    --mf-sys-width-#{$i}: #{list.nth(utilidades.$sizes, $i + 1)};
+  }
+
+  // Anchos por valor del ejercicio 5: el nombre del token es el valor
+  @for $i from 1 through list.length(utilidades.$widths) {
+    $ancho: list.nth(utilidades.$widths, $i);
+    --mf-sys-width-#{math.div($ancho, 1px)}: #{$ancho};
+  }
+
+  // Grosor y radio de los bordes
+  @for $i from 0 through list.length(utilidades.$border-widths) - 1 {
+    --mf-sys-border-width-#{$i}: #{list.nth(utilidades.$border-widths, $i + 1)};
+  }
+  @for $i from 1 through list.length(utilidades.$border-radii) {
+    --mf-sys-border-radius-#{$i}: #{list.nth(utilidades.$border-radii, $i)};
+  }
+
+  // Texto: interlineado, grosor y espaciado entre letras
+  @for $i from 1 through list.length(utilidades.$line-heights) {
+    --mf-sys-line-height-#{$i}: #{list.nth(utilidades.$line-heights, $i)};
+  }
+  @for $i from 1 through list.length(utilidades.$font-weights) {
+    --mf-sys-font-weight-#{$i}: #{list.nth(utilidades.$font-weights, $i)};
+  }
+  @for $i from 1 through list.length(utilidades.$letter-spacings) {
+    --mf-sys-letter-spacing-#{$i}: #{list.nth(utilidades.$letter-spacings, $i)};
+  }
+
+  // Opacidades, duraciones y profundidad
+  @for $i from 1 through list.length(utilidades.$opacities) {
+    --mf-sys-opacity-#{$i}: #{list.nth(utilidades.$opacities, $i)};
+  }
+  @for $i from 1 through list.length(utilidades.$durations) {
+    --mf-sys-duration-#{$i}: #{list.nth(utilidades.$durations, $i)};
+  }
+  @for $i from 1 through list.length(utilidades.$z-indexes) {
+    --mf-sys-z-index-#{$i}: #{list.nth(utilidades.$z-indexes, $i)};
+  }
+  // Elevaciones de Material
+  @for $i from 0 through list.length(utilidades.$box-shadows) - 1 {
+    --mf-sys-box-shadow-#{$i}: #{list.nth(utilidades.$box-shadows, $i + 1)};
+  }
 }

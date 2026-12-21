@@ -21,9 +21,9 @@ Ceuta es una comunidad con una única provincia y un único municipio, y los tre
     - expect: «Comunidad autónoma» tiene «Ceuta»
     - expect: «Provincia» y «Municipio» tienen «Ceuta» y están activados, sin haberlos tocado
   3. Pulsar «Aceptar»
-    - expect: la URL es `/territorios?municipio=51001` y se ve «Municipio elegido: Ceuta (Ceuta), Ceuta»
+    - expect: la URL es `/territorios?municipio=51001` y se ve «Municipio elegido», «Ceuta» y «Ceuta · Ceuta»
   4. Recargar la página
-    - expect: la URL es la misma, los tres campos tienen «Ceuta» y se ve «Municipio elegido: Ceuta (Ceuta), Ceuta»
+    - expect: la URL es la misma, los tres campos tienen «Ceuta» y se ve «Municipio elegido», «Ceuta» y «Ceuta · Ceuta»
 
 **Notes:**
   - La comunidad, la provincia y el municipio se llaman igual: cada campo se comprueba por su etiqueta.

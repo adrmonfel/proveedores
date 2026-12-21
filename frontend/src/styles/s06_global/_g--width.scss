@@ -1,0 +1,23 @@
+// ==============================================================
+// s06_global/_g--width.scss
+// Globales de ancho: ancho, minimo y maximo por valor en px
+// ==============================================================
+
+@use "sass:list";
+@use "sass:math";
+@use "../s01_utilities/index" as utilidades;
+
+@for $i from 1 through list.length(utilidades.$widths) {
+  $ancho: list.nth(utilidades.$widths, $i);
+  $nombre: math.div($ancho, 1px);
+
+  .g--width-#{$nombre} {
+    width: var(--mf-sys-width-#{$nombre}) !important;
+  }
+  .g--min-width-#{$nombre} {
+    min-width: var(--mf-sys-width-#{$nombre}) !important;
+  }
+  .g--max-width-#{$nombre} {
+    max-width: var(--mf-sys-width-#{$nombre}) !important;
+  }
+}

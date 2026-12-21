@@ -31,15 +31,15 @@ Camino principal de la página `/territorios`, que es también la de inicio. Se 
     - expect: la lista solo tiene la opción «València»
   7. Pulsar la opción «València» y el botón «Aceptar»
     - expect: la URL es `/territorios?municipio=46250`
-    - expect: se ve «Municipio elegido: València (Valencia/València), Comunitat Valenciana»
+    - expect: se ve «Municipio elegido», «València» y «Valencia/València · Comunitat Valenciana»
   8. Recargar la página
     - expect: la URL es la misma
     - expect: los campos tienen «Comunitat Valenciana», «Valencia/València» y «València»
-    - expect: se ve «Municipio elegido: València (Valencia/València), Comunitat Valenciana»
+    - expect: se ve «Municipio elegido», «València» y «Valencia/València · Comunitat Valenciana»
 
 **Notes:**
   - Los campos son `combobox`, y su nombre es la etiqueta. Las opciones son `option`.
   - «València» está dentro de «Valencia/València»: para pulsar el municipio hace falta `exact: true`.
   - La lista se filtra unos milisegundos después de escribir. La aserción tiene que esperar (`toHaveText` con la lista entera), no leerla una vez.
-  - «Municipio elegido: …» es un `status`. Existe siempre, vacío si no hay ninguno.
+  - La tarjeta de resultado es un `status`. Existe siempre y muestra el estado vacío cuando no hay municipio aceptado.
   - El código de la URL no dice la comunidad: al recargar se le pregunta al servidor.

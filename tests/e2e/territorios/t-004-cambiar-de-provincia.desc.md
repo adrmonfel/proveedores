@@ -28,7 +28,7 @@ En la página `/territorios`, el municipio depende de la provincia. Al elegir ot
   5. Escribir «alb» en «Municipio»
     - expect: la lista solo tiene la opción «Albatera»
   6. Pulsar la opción «Albatera» y el botón «Aceptar»
-    - expect: la URL es `/territorios?municipio=03005` y se ve «Municipio elegido: Albatera (Alicante/Alacant), Comunitat Valenciana»
+    - expect: la URL es `/territorios?municipio=03005` y se ve «Municipio elegido», «Albatera» y «Alicante/Alacant · Comunitat Valenciana»
     - expect: «Comunidad autónoma» y «Provincia» siguen teniendo «Comunitat Valenciana» y «Alicante/Alacant»
 
 **Notes:**

@@ -1,9 +1,8 @@
 import { Component } from '@angular/core';
-import { MatToolbar } from '@angular/material/toolbar';
 
 @Component({
-  imports: [MatToolbar],
-  selector: 'mlt-cabecera',
+  selector: 'mf-cabecera',
   templateUrl: './cabecera.html',
+  styleUrl: './cabecera.scss',
 })
 export class Cabecera {}

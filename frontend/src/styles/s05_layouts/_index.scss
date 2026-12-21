@@ -1,3 +1,5 @@
 // Los layouts que son solo CSS (bloques l-): un fichero por cada uno.
-@forward './pagina';
-@forward './acciones';
+@forward './l-pagina';
+@forward './l-contenido';
+@forward './l-acciones';
+@forward './l-extremo';

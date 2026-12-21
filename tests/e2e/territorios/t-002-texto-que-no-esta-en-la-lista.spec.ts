@@ -65,7 +65,7 @@ test('t-002-texto-que-no-esta-en-la-lista', async ({ page }) => {
     await expect(errorMunicipio).toBeVisible();
     await expect(municipio).toHaveValue('Narnia');
     await expect(page).toHaveURL('/territorios');
-    await expect(page.getByRole('status')).toHaveText('');
+    await expect(page.getByRole('status')).toHaveText(/^Aún no has elegido ningún municipio\s*Elige la comunidad, la provincia y el municipio, y pulsa Aceptar\.$/);
   });
 
   await test.step('Recargar la página → no se ha guardado nada', async () => {

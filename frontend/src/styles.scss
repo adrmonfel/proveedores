@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'sass:map';
 @use 'styles/s01_utilities' as u;
 @use 'styles/s02_vendor' as vendor;
 @use 'styles/s03_base';
@@ -7,7 +8,7 @@
 @use 'styles/s06_global';
 
 html {
-  color-scheme: light;
+  color-scheme: var(--mf-sem-color-scheme);
 
   // mat.theme obliga a darle una paleta, pero mat.theme-overrides pone encima nuestros colores.
   // Los colores se cambian en styles/s01_utilities/_variables.scss.
@@ -15,11 +16,16 @@ html {
     (
       color: mat.$azure-palette,
       typography: (
-        plain-family: u.$familia-sans,
-        brand-family: u.$familia-sans,
+        plain-family: map.get(u.$fuentes, 'sans-serif'),
+        brand-family: map.get(u.$fuentes, 'sans-serif'),
       ),
       density: 0,
     )
   );
   @include mat.theme-overrides(vendor.$sistema-material);
+  @include mat.strong-focus-indicators((
+    border-color: var(--mf-sem-color-foco),
+    border-width: var(--mf-sys-border-width-2),
+    border-radius: var(--mf-sem-border-radius),
+  ));
 }
