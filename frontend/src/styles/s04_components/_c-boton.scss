@@ -6,6 +6,8 @@
     --mf-boton-borde-#{$funcion}: var(--mf-sem-color-#{$gama}-7);
     --mf-boton-texto-#{$funcion}: var(--mf-sem-color-#{$gama}-8);
   }
+  --mf-boton-color-peligrosa: var(--mf-sem-color-peligroso-7);
+  --mf-boton-color-peligrosa-hover: var(--mf-sem-color-peligroso-8);
   --mf-boton-texto-primaria: var(--mf-sem-color-texto);
   --mf-boton-font-family: var(--mf-sem-font);
   --mf-boton-font-size: var(--mf-sys-font-size-3);
@@ -14,7 +16,7 @@
   --mf-boton-padding-horizontal: var(--mf-sys-padding-4);
   --mf-boton-border-width: var(--mf-sem-border-width);
   --mf-boton-border-radius: var(--mf-sem-border-radius);
-  --mf-boton-sombra: 0 2px 2px color-mix(in srgb, var(--mf-sem-color-sombra) 20%, transparent);
+  --mf-boton-sombra: var(--mf-sys-box-shadow-1);
   --mf-boton-sombra-activa: inset 0 2px 3px color-mix(in srgb, var(--mf-sem-color-sombra) 20%, transparent);
   --mf-boton-foco: var(--mf-sem-color-foco);
   --mf-boton-opacity-disabled: var(--mf-sys-opacity-6);
@@ -52,6 +54,10 @@
     --mf-boton-privateState-color-borde: var(--mf-boton-borde-#{$funcion});
     --mf-boton-privateState-color-texto: var(--mf-boton-texto-#{$funcion});
   }
+}
+
+.c-boton--funcion-peligrosa {
+  --mf-boton-texto-primaria: var(--mf-sem-color-superficie);
 }
 
 // La importancia decide qué colores son visibles y qué relieve tiene el botón.

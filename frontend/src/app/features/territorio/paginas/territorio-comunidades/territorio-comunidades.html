@@ -1,0 +1,44 @@
+<header class="cabecera-pagina l-extremo l-extremo--acciones">
+  <div class="l-extremo__izquierda">
+    <h1>Comunidades autónomas</h1>
+    <p class="cabecera-pagina__descripcion">Pulsa una comunidad para editarla, o sus números para ver sus provincias o municipios.</p>
+  </div>
+  <button #botonNueva class="c-boton c-boton--funcion-normal c-boton--importancia-primaria l-extremo__derecha"
+    type="button" (click)="abrir(null, botonNueva)">Nueva comunidad autónoma</button>
+</header>
+
+<mf-tarjeta-tabla
+  [cargando]="cargando()"
+  [errores]="errores()"
+  [vacia]="comunidades().length === 0"
+  mensajeVacio="No hay comunidades autónomas."
+  (reintentar)="recurso.reload()"
+>
+  <ng-template>
+    <table class="c-tabla" aria-label="Comunidades autónomas">
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col" class="recuento">Provincias</th>
+          <th scope="col" class="recuento">Municipios</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (comunidad of comunidades(); track comunidad.codigo) {
+          <tr class="c-tabla__fila--interactiva" (click)="abrir(comunidad, botonNombre)">
+            <th scope="row">
+              <button #botonNombre type="button" class="c-tabla__accion"
+                (click)="$event.stopPropagation(); abrir(comunidad, botonNombre)">{{ comunidad.nombre }}</button>
+            </th>
+            <td class="recuento">
+              <mf-enlace-recuento de="provincias" [cantidad]="comunidad.provincias" filtro="comunidad" [territorio]="comunidad" />
+            </td>
+            <td class="recuento">
+              <mf-enlace-recuento de="municipios" [cantidad]="comunidad.municipios" filtro="comunidad" [territorio]="comunidad" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </ng-template>
+</mf-tarjeta-tabla>

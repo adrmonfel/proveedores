@@ -1,0 +1,103 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mf-sys-gap-3);
+  margin-bottom: var(--mf-sys-margin-4);
+}
+
+.buscador {
+  flex: 0 1 var(--mf-sys-width-350);
+  min-width: 0;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mf-sys-gap-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-sys-gap-2);
+  min-width: 0;
+  padding: var(--mf-sys-padding-1) var(--mf-sys-padding-2) var(--mf-sys-padding-1) var(--mf-sys-padding-3);
+  background: var(--mf-sem-color-superficie-baja);
+  border-radius: var(--mf-sem-border-radius);
+  font-size: var(--mf-sys-font-size-3);
+  overflow-wrap: anywhere;
+}
+
+.quitar-filtro {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--mf-sys-size-6);
+  min-height: var(--mf-sys-size-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--mf-sem-border-radius);
+  background: transparent;
+  color: var(--mf-sem-color-texto);
+  cursor: pointer;
+  font: inherit;
+
+  &:hover {
+    background: var(--mf-sem-color-superficie-media);
+  }
+}
+
+.quitar-filtro:focus-visible,
+.tabla:focus-visible {
+  outline: var(--mf-sys-border-width-2) solid var(--mf-sem-color-foco);
+  outline-offset: var(--mf-sys-size-2);
+}
+
+.tabla {
+  overflow-x: auto;
+}
+
+// La transición empieza tarde: con una respuesta rápida las filas no llegan a atenuarse.
+.tabla--actualizando {
+  opacity: var(--mf-sys-opacity-6);
+  transition: opacity var(--mf-sem-duration) var(--mf-sys-duration-5);
+}
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mf-sys-gap-3);
+  padding-block: var(--mf-sys-padding-6);
+  text-align: center;
+  color: var(--mf-sem-color-texto-secundario);
+
+  p {
+    margin: 0;
+  }
+}
+
+.errores {
+  color: var(--mf-sem-color-peligroso-8);
+}
+
+.paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mf-sys-gap-3);
+  padding-top: var(--mf-sys-padding-4);
+  border-top: var(--mf-sem-border-width) solid var(--mf-sem-color-superficie-media);
+  color: var(--mf-sem-color-texto-secundario);
+  font-size: var(--mf-sys-font-size-3);
+  font-variant-numeric: tabular-nums;
+}

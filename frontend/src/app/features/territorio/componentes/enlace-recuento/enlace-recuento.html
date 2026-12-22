@@ -1,0 +1,7 @@
+<a
+  [routerLink]="'/territorios/' + de()"
+  [queryParams]="parametros()"
+  [attr.aria-label]="nombre()"
+  [matTooltip]="aviso()"
+  (click)="$event.stopPropagation()"
+>{{ cifra() }}</a>

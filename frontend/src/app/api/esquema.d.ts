@@ -11,11 +11,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista todas las comunidades autónomas, ordenadas por nombre. */
+        /** Lista todas las comunidades autónomas, ordenadas por nombre INE, con nombre natural y recuentos. */
         get: operations["listarComunidades"];
         put?: never;
-        post?: never;
+        /** Crea una comunidad autónoma. */
+        post: operations["crearComunidad"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comunidades/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código de la comunidad autónoma en el INE, de dos cifras.
+                 * @example 10
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambia el nombre de una comunidad autónoma conservando su código. */
+        put: operations["editarComunidad"];
+        post?: never;
+        /** Borra una comunidad autónoma que no tenga provincias. */
+        delete: operations["borrarComunidad"];
         options?: never;
         head?: never;
         patch?: never;
@@ -28,11 +53,62 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista las provincias de una comunidad autónoma, ordenadas por nombre. */
+        /** Lista las provincias de una comunidad autónoma, ordenadas por nombre INE. */
         get: operations["listarProvincias"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/provincias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista las provincias de toda España, o las de una comunidad autónoma, ordenadas por nombre INE.
+         * @description Cada provincia lleva su comunidad autónoma y su recuento de municipios. Si la comunidad autónoma del filtro no existe, responde 404. Si existe y no tiene provincias, responde una lista vacía.
+         */
+        get: operations["listarProvinciasConRecuento"];
+        put?: never;
+        /**
+         * Crea una provincia en una comunidad autónoma existente.
+         * @description Si la comunidad autónoma indicada en el cuerpo no existe, responde 404 y `detail` lo dice.
+         */
+        post: operations["crearProvincia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/provincias/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código de la provincia en el INE, de dos cifras.
+                 * @example 46
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambia el nombre y la comunidad autónoma de una provincia conservando su código.
+         * @description Responde 404 si no existe la provincia o si no existe la comunidad autónoma indicada en el cuerpo. `detail` dice cuál de las dos falta.
+         */
+        put: operations["editarProvincia"];
+        post?: never;
+        /** Borra una provincia que no tenga municipios. */
+        delete: operations["borrarProvincia"];
         options?: never;
         head?: never;
         patch?: never;
@@ -45,10 +121,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista los municipios de una provincia, ordenados por nombre. */
+        /** Lista los municipios de una provincia, ordenados por nombre INE. */
         get: operations["listarMunicipios"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/municipios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los municipios de toda España por páginas de 20, ordenados por nombre INE y por código.
+         * @description La búsqueda y los dos filtros se combinan: salen los municipios que cumplen todos los que se indiquen, y `total` los cuenta. Si la comunidad autónoma o la provincia de un filtro no existe, responde 404 y `detail` dice cuál. Si las dos existen y la provincia es de otra comunidad autónoma, o si se pide una página posterior a la última, responde una página sin elementos.
+         */
+        get: operations["listarMunicipiosPaginados"];
+        put?: never;
+        /**
+         * Crea un municipio en la provincia que dicen las dos primeras cifras de su código.
+         * @description Si no existe esa provincia, responde 404 y `detail` lo dice.
+         */
+        post: operations["crearMunicipio"];
         delete?: never;
         options?: never;
         head?: never;
@@ -59,14 +159,25 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /**
+                 * @description Código del municipio en el INE, de cinco cifras.
+                 * @example 46250
+                 */
+                codigo: string;
+            };
             cookie?: never;
         };
         /** Busca un municipio y dice de qué provincia y de qué comunidad autónoma es. */
         get: operations["buscarMunicipio"];
-        put?: never;
+        /**
+         * Cambia el nombre de un municipio y, si el cuerpo lleva un código de otra provincia, lo traslada a ella.
+         * @description El código de la ruta es el actual. Sin código en el cuerpo, o con el mismo, el municipio conserva su provincia y su código. Con uno de otra provincia pasa a ella con ese código, y el anterior deja de existir. Un código distinto de la misma provincia da un 422. Responde 404 si no existe el municipio o si no existe la provincia de destino, y `detail` dice cuál de los dos falta.
+         */
+        put: operations["editarMunicipio"];
         post?: never;
-        delete?: never;
+        /** Borra un municipio. */
+        delete: operations["borrarMunicipio"];
         options?: never;
         head?: never;
         patch?: never;
@@ -76,7 +187,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description Una comunidad autónoma. */
+        /** @description Formato común de los listados paginados. Cada listado concreta el tipo de sus elementos. */
+        Pagina: {
+            /** @description Elementos de la página solicitada, vacía si no hay resultados en esa página. */
+            elementos: unknown[];
+            /**
+             * Format: int64
+             * @description Total de elementos que cumplen los criterios de la consulta, en todas las páginas.
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description Número de la página solicitada. La primera página es la 1.
+             */
+            pagina: number;
+            /**
+             * Format: int32
+             * @description Número máximo de elementos por página.
+             */
+            tamano: number;
+        };
+        /** @description Una comunidad autónoma con los recuentos de sus provincias y municipios. */
         ComunidadResponse: {
             /**
              * @description Código de la comunidad autónoma en el INE, de dos cifras.
@@ -84,8 +215,36 @@ export interface components {
              */
             codigo: string;
             /**
-             * @description Nombre de la comunidad autónoma en el INE.
+             * @description Nombre oficial de la comunidad autónoma en forma natural.
              * @example Comunitat Valenciana
+             */
+            nombre: string;
+            /**
+             * Format: int64
+             * @description Número de provincias de la comunidad autónoma.
+             */
+            provincias: number;
+            /**
+             * Format: int64
+             * @description Número de municipios de todas sus provincias.
+             */
+            municipios: number;
+        };
+        /** @description Datos para crear una comunidad autónoma. */
+        ComunidadAltaRequest: {
+            /** @example 10 */
+            codigo: string;
+            /**
+             * @description Nombre oficial en forma natural.
+             * @example Comunidad de Madrid
+             */
+            nombre: string;
+        };
+        /** @description Datos para editar una comunidad autónoma. Su código permanece fijo. */
+        ComunidadEdicionRequest: {
+            /**
+             * @description Nombre oficial en forma natural.
+             * @example Comunidad de Madrid
              */
             nombre: string;
         };
@@ -97,10 +256,70 @@ export interface components {
              */
             codigo: string;
             /**
-             * @description Nombre de la provincia en el INE.
+             * @description Nombre oficial de la provincia en forma natural.
              * @example Valencia/València
              */
             nombre: string;
+        };
+        /** @description La comunidad autónoma a la que pertenece un territorio. */
+        ComunidadResumenResponse: {
+            /**
+             * @description Código de la comunidad autónoma en el INE, de dos cifras.
+             * @example 10
+             */
+            codigo: string;
+            /**
+             * @description Nombre oficial de la comunidad autónoma en forma natural.
+             * @example Comunitat Valenciana
+             */
+            nombre: string;
+        };
+        /** @description Una provincia, con su comunidad autónoma y el recuento de sus municipios. */
+        ProvinciaDetalleResponse: {
+            /**
+             * @description Código de la provincia en el INE, de dos cifras.
+             * @example 46
+             */
+            codigo: string;
+            /**
+             * @description Nombre oficial de la provincia en forma natural.
+             * @example Valencia/València
+             */
+            nombre: string;
+            comunidad: components["schemas"]["ComunidadResumenResponse"];
+            /**
+             * Format: int64
+             * @description Número de municipios de la provincia.
+             */
+            municipios: number;
+        };
+        /** @description Datos para crear una provincia. */
+        ProvinciaAltaRequest: {
+            /** @example 46 */
+            codigo: string;
+            /**
+             * @description Nombre oficial en forma natural.
+             * @example Valencia/València
+             */
+            nombre: string;
+            /**
+             * @description Código en el INE de su comunidad autónoma, que tiene que existir.
+             * @example 10
+             */
+            comunidad: string;
+        };
+        /** @description Datos para editar una provincia. Su código permanece fijo. */
+        ProvinciaEdicionRequest: {
+            /**
+             * @description Nombre oficial en forma natural.
+             * @example Valencia/València
+             */
+            nombre: string;
+            /**
+             * @description Código en el INE de su comunidad autónoma, que tiene que existir.
+             * @example 10
+             */
+            comunidad: string;
         };
         /** @description Un municipio. */
         MunicipioResponse: {
@@ -110,7 +329,7 @@ export interface components {
              */
             codigo: string;
             /**
-             * @description Nombre del municipio en el INE.
+             * @description Nombre oficial del municipio en forma natural.
              * @example València
              */
             nombre: string;
@@ -123,7 +342,7 @@ export interface components {
              */
             codigo: string;
             /**
-             * @description Nombre del municipio en el INE.
+             * @description Nombre oficial del municipio en forma natural.
              * @example València
              */
             nombre: string;
@@ -137,6 +356,52 @@ export interface components {
              * @example 10
              */
             comunidad: string;
+        };
+        /** @description Un municipio, con los códigos y los nombres de su provincia y de su comunidad autónoma. */
+        MunicipioCompletoResponse: {
+            /**
+             * @description Código del municipio en el INE, de cinco cifras. Las dos primeras son las de su provincia.
+             * @example 46250
+             */
+            codigo: string;
+            /**
+             * @description Nombre oficial del municipio en forma natural.
+             * @example València
+             */
+            nombre: string;
+            provincia: components["schemas"]["ProvinciaResponse"];
+            comunidad: components["schemas"]["ComunidadResumenResponse"];
+        };
+        /** @description Una página del listado de municipios. */
+        PaginaMunicipiosResponse: {
+            /** @description Municipios de la página solicitada, vacía si no hay resultados en esa página. */
+            elementos: components["schemas"]["MunicipioCompletoResponse"][];
+        } & components["schemas"]["Pagina"];
+        /** @description Datos para crear un municipio. Su provincia es la de las dos primeras cifras del código. */
+        MunicipioAltaRequest: {
+            /**
+             * @description Código en el INE. Las dos primeras cifras son las de su provincia, que tiene que existir.
+             * @example 46250
+             */
+            codigo: string;
+            /**
+             * @description Nombre oficial en forma natural.
+             * @example València
+             */
+            nombre: string;
+        };
+        /** @description Datos para editar un municipio. Su código solo cambia al trasladarlo a otra provincia. */
+        MunicipioEdicionRequest: {
+            /**
+             * @description Código de destino, solo para trasladar el municipio. Las dos primeras cifras son las de su nueva provincia, que tiene que existir.
+             * @example 46902
+             */
+            codigo?: string;
+            /**
+             * @description Nombre oficial en forma natural.
+             * @example Gátova
+             */
+            nombre: string;
         };
         /** @description Formato de todos los errores de la API (ProblemDetail, RFC 9457). */
         Problema: {
@@ -166,6 +431,31 @@ export interface components {
              */
             errors?: string[];
         };
+        /** @description Conflicto de unicidad o dependencias (HTTP 409). */
+        ProblemaConflicto: components["schemas"]["ProblemaConflictoUnicidad"] | components["schemas"]["ProblemaConflictoDependencias"];
+        ProblemaConflictoUnicidad: components["schemas"]["Problema"] & {
+            /** @enum {string} */
+            tipo: "unicidad";
+            /**
+             * @description Campo cuyo valor ya está en uso.
+             * @enum {string}
+             */
+            campo: "codigo" | "nombre";
+        };
+        ProblemaConflictoDependencias: components["schemas"]["Problema"] & {
+            /** @enum {string} */
+            tipo: "dependencias";
+            /**
+             * @description Tipo de dependiente que impide el borrado.
+             * @example provincias
+             */
+            dependiente: string;
+            /**
+             * Format: int64
+             * @description Número de dependientes existentes.
+             */
+            cantidad: number;
+        };
     };
     responses: {
         /** @description Algún dato de la petición no tiene el formato correcto. `errors` dice cuáles. */
@@ -179,6 +469,24 @@ export interface components {
         };
         /** @description No existe lo que se pide. `detail` dice qué. */
         NoEncontrado: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problema"];
+            };
+        };
+        /** @description Conflicto de unicidad o dependencias. `tipo` distingue el caso y las demás propiedades lo explican. */
+        Conflicto: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemaConflicto"];
+            };
+        };
+        /** @description Una regla de negocio impide la operación. `detail` dice por qué. */
+        OperacionNoPermitida: {
             headers: {
                 [name: string]: unknown;
             };
@@ -203,7 +511,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Las comunidades autónomas, ordenadas por nombre. */
+            /** @description Las comunidades autónomas, ordenadas por nombre INE, con nombre natural y recuentos. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -212,6 +520,94 @@ export interface operations {
                     "application/json": components["schemas"]["ComunidadResponse"][];
                 };
             };
+        };
+    };
+    crearComunidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComunidadAltaRequest"];
+            };
+        };
+        responses: {
+            /** @description Comunidad autónoma creada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComunidadResponse"];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["OperacionNoPermitida"];
+        };
+    };
+    editarComunidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código de la comunidad autónoma en el INE, de dos cifras.
+                 * @example 10
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComunidadEdicionRequest"];
+            };
+        };
+        responses: {
+            /** @description Comunidad autónoma actualizada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComunidadResponse"];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["OperacionNoPermitida"];
+        };
+    };
+    borrarComunidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código de la comunidad autónoma en el INE, de dos cifras.
+                 * @example 10
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comunidad autónoma borrada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
         };
     };
     listarProvincias: {
@@ -229,7 +625,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Las provincias de la comunidad autónoma, ordenadas por nombre. */
+            /** @description Las provincias de la comunidad autónoma, ordenadas por nombre INE. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -240,6 +636,123 @@ export interface operations {
             };
             400: components["responses"]["PeticionNoValida"];
             404: components["responses"]["NoEncontrado"];
+        };
+    };
+    listarProvinciasConRecuento: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Código en el INE, de dos cifras, de la comunidad autónoma por la que se filtra. Sin él salen todas las provincias.
+                 * @example 10
+                 */
+                comunidad?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las provincias, ordenadas por nombre INE, con su comunidad autónoma y su recuento de municipios. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinciaDetalleResponse"][];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    crearProvincia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvinciaAltaRequest"];
+            };
+        };
+        responses: {
+            /** @description Provincia creada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinciaDetalleResponse"];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["OperacionNoPermitida"];
+        };
+    };
+    editarProvincia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código de la provincia en el INE, de dos cifras.
+                 * @example 46
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvinciaEdicionRequest"];
+            };
+        };
+        responses: {
+            /** @description Provincia actualizada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinciaDetalleResponse"];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["OperacionNoPermitida"];
+        };
+    };
+    borrarProvincia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código de la provincia en el INE, de dos cifras.
+                 * @example 46
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Provincia borrada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
         };
     };
     listarMunicipios: {
@@ -257,7 +770,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Los municipios de la provincia, ordenados por nombre. */
+            /** @description Los municipios de la provincia, ordenados por nombre INE. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -268,6 +781,74 @@ export interface operations {
             };
             400: components["responses"]["PeticionNoValida"];
             404: components["responses"]["NoEncontrado"];
+        };
+    };
+    listarMunicipiosPaginados: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Texto que tiene que contener el nombre en forma natural, sin distinguir mayúsculas ni acentos y con la ñ como letra propia. Se busca tal cual, sin comodines. Sin él, o en blanco, no se busca por nombre.
+                 * @example las rozas
+                 */
+                busqueda?: string;
+                /**
+                 * @description Código en el INE, de dos cifras, de la comunidad autónoma por la que se filtra.
+                 * @example 10
+                 */
+                comunidad?: string;
+                /**
+                 * @description Código en el INE, de dos cifras, de la provincia por la que se filtra.
+                 * @example 46
+                 */
+                provincia?: string;
+                /** @description Número de la página que se pide. La primera es la 1, que es la que sale sin él. */
+                pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La página pedida, con el total de municipios que cumplen la búsqueda y los filtros. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaMunicipiosResponse"];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    crearMunicipio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MunicipioAltaRequest"];
+            };
+        };
+        responses: {
+            /** @description Municipio creado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MunicipioCompletoResponse"];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["OperacionNoPermitida"];
         };
     };
     buscarMunicipio: {
@@ -293,6 +874,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MunicipioDetalleResponse"];
                 };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    editarMunicipio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del municipio en el INE, de cinco cifras.
+                 * @example 46250
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MunicipioEdicionRequest"];
+            };
+        };
+        responses: {
+            /** @description Municipio actualizado, con el código que le queda. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MunicipioCompletoResponse"];
+                };
+            };
+            400: components["responses"]["PeticionNoValida"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["OperacionNoPermitida"];
+        };
+    };
+    borrarMunicipio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del municipio en el INE, de cinco cifras.
+                 * @example 46250
+                 */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Municipio borrado. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["PeticionNoValida"];
             404: components["responses"]["NoEncontrado"];

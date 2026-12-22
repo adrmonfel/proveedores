@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { apiUrl, mensajesError } from './api';
+import { apiUrl, mensajesError, problemaConflicto } from './api';
 
-const SIN_CONEXION = 'No se ha podido conectar con el servidor';
-const ERROR_INESPERADO = 'Ha ocurrido un error inesperado';
+const SIN_CONEXION = 'No se ha podido conectar con el servidor.';
+const ERROR_INESPERADO = 'Ha ocurrido un error inesperado.';
 
 describe('apiUrl', () => {
   it('une las partes detrás de la URL base', () => {
@@ -28,7 +28,7 @@ describe('mensajesError', () => {
       errors: ['codigo: El código de provincia son dos cifras', 'nombre: Falta el nombre'],
     };
 
-    expect(mensajesError(respuesta(400, problema))).toEqual(problema.errors);
+    expect(mensajesError(respuesta(400, problema))).toEqual(problema.errors.map(error => error + '.'));
   });
 
   it.each([{ errors: undefined }, { errors: [] }])(
@@ -36,7 +36,7 @@ describe('mensajesError', () => {
     ({ errors }) => {
       const problema = { title: 'No encontrado', status: 404, detail: 'No existe la 99', errors };
 
-      expect(mensajesError(respuesta(404, problema))).toEqual(['No existe la 99']);
+      expect(mensajesError(respuesta(404, problema))).toEqual(['No existe la 99.']);
     },
   );
 
@@ -70,5 +70,25 @@ describe('mensajesError', () => {
 
   it('no devuelve nada si no hay error', () => {
     expect(mensajesError(undefined)).toEqual([]);
+  });
+});
+
+
+describe('problemaConflicto', () => {
+  const conflicto = (error: unknown, status = 409) => problemaConflicto(new HttpErrorResponse({ status, error }));
+
+  it('reconoce el campo de unicidad y los dependientes de un conflicto 409', () => {
+    const unicidad = { title: 'Conflicto', status: 409, tipo: 'unicidad', campo: 'nombre' };
+    const dependencias = { title: 'Conflicto', status: 409, tipo: 'dependencias', dependiente: 'provincias', cantidad: 3 };
+    expect(conflicto(unicidad)).toEqual(unicidad);
+    expect(conflicto(dependencias)).toEqual(dependencias);
+    expect(conflicto(unicidad, 400)).toBeUndefined();
+  });
+
+  it('ignora conflictos sin propiedades válidas', () => {
+    expect(conflicto(null)).toBeUndefined();
+    expect(conflicto({ tipo: 'unicidad', campo: 'otro' })).toBeUndefined();
+    expect(conflicto({ tipo: 'dependencias', dependiente: 'provincias', cantidad: 0 })).toBeUndefined();
+    expect(conflicto({ tipo: 'dependencias', dependiente: 'municipios', cantidad: '1' })).toBeUndefined();
   });
 });

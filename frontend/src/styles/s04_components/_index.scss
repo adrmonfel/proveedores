@@ -1,3 +1,6 @@
 // Los componentes que son solo CSS (bloques c-). Uno con HTML es un componente de Angular.
 @forward './c-boton';
+@forward './c-carga-fallida';
+@forward './c-dato-fijo';
 @forward './c-panel';
+@forward './c-tabla';

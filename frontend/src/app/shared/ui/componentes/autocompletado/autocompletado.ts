@@ -20,6 +20,8 @@ import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/mat
 import { MatError, MatFormField, MatHint, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 
+import { Lupa } from '../lupa/lupa';
+
 export interface Opcion {
   codigo: string;
   nombre: string;
@@ -32,6 +34,7 @@ export interface Opcion {
  */
 @Component({
   imports: [
+    Lupa,
     MatAutocomplete,
     MatAutocompleteTrigger,
     MatError,
@@ -207,11 +210,13 @@ export class Autocompletado implements FormValueControl<string> {
 
 /**
  * Quita las mayúsculas y las tildes: «València» y «valencia» se buscan igual. La ñ se conserva como
- * letra propia: «Peña» y «Pena» son nombres distintos.
+ * letra propia: «Peña» y «Pena» son nombres distintos. Por eso se vuelve a juntar con su virgulilla: separada, un texto
+ * acabado en «n» encontraría también la ñ.
  */
 function normalizar(texto: string): string {
   return texto
     .normalize('NFD')
     .replace(/(?<![nN])\p{M}|(?<=[nN])(?!\u0303)\p{M}/gu, '')
+    .normalize('NFC')
     .toLowerCase();
 }

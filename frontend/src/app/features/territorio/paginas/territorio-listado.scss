@@ -1,0 +1,19 @@
+.cabecera-pagina {
+  margin-bottom: var(--mf-sys-margin-6);
+
+  h1 {
+    margin-block: 0;
+  }
+
+  &__descripcion {
+    margin: var(--mf-sys-margin-2) 0 0;
+    color: var(--mf-sem-color-texto-secundario);
+    line-height: var(--mf-sys-line-height-5);
+  }
+}
+
+.recuento {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

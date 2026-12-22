@@ -1,0 +1,79 @@
+@if (busqueda() !== undefined || filtros().length) {
+  <div class="herramientas">
+    @if (busqueda() !== undefined) {
+      <mat-form-field class="buscador" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ etiquetaBusqueda() }}</mat-label>
+        <mf-lupa matIconPrefix />
+        <input
+          matInput
+          #campoBusqueda
+          type="search"
+          [value]="busqueda() ?? ''"
+          (input)="busquedaChange.emit(campoBusqueda.value)"
+        />
+      </mat-form-field>
+    }
+    @if (filtros().length) {
+      <ul class="filtros" aria-label="Filtros activos">
+        @for (filtro of filtros(); track filtro.id) {
+          <li class="filtro">
+            {{ filtro.etiqueta }}
+            <button type="button" class="quitar-filtro" [attr.aria-label]="'Quitar filtro ' + filtro.etiqueta"
+              (click)="quitarFiltro.emit(filtro.id)">
+              <span aria-hidden="true">✕</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}
+
+@if (cargando()) {
+  <p class="estado" role="status">Cargando…</p>
+} @else if (errores().length) {
+  <div class="estado">
+    <div role="alert" class="errores">
+      @for (error of errores(); track $index) {
+        <p>{{ error }}</p>
+      }
+    </div>
+    <button #botonReintentar class="c-boton c-boton--funcion-normal c-boton--importancia-secundaria" type="button"
+      (click)="reintentar.emit()">
+      Reintentar
+    </button>
+  </div>
+} @else if (vacia()) {
+  <div class="estado">
+    <p role="status">{{ mensajeVacio() }}</p>
+    @if (busqueda()) {
+      <button class="c-tabla__enlace" type="button" (click)="borrarBusqueda()">Borrar búsqueda</button>
+    }
+  </div>
+} @else {
+  <div class="tabla" [class.tabla--actualizando]="actualizando()" [attr.aria-busy]="actualizando() || null"
+    tabindex="0" role="region" aria-label="Resultados del listado">
+    <ng-container [ngTemplateOutlet]="contenido()" />
+  </div>
+}
+
+@if (paginacion(); as pagina) {
+  <nav class="paginador" aria-label="Paginación">
+    <span role="status">{{ intervalo() }}</span>
+    <div class="l-acciones">
+      <!-- Mientras se actualiza no se deshabilitan, para que el botón pulsado conserve el foco. -->
+      <button #anterior class="c-boton c-boton--funcion-normal c-boton--importancia-secundaria" type="button"
+        [disabled]="cargando() || errores().length > 0 || pagina.pagina <= 1"
+        [attr.aria-disabled]="actualizando() || null"
+        (click)="cambiarPagina(pagina.pagina - 1, anterior)">
+        Anterior
+      </button>
+      <button #siguiente class="c-boton c-boton--funcion-normal c-boton--importancia-secundaria" type="button"
+        [disabled]="cargando() || errores().length > 0 || pagina.pagina * pagina.tamano >= pagina.total"
+        [attr.aria-disabled]="actualizando() || null"
+        (click)="cambiarPagina(pagina.pagina + 1, siguiente)">
+        Siguiente
+      </button>
+    </div>
+  </nav>
+}

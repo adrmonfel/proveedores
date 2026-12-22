@@ -1,0 +1,68 @@
+<h2 mat-dialog-title #encabezado tabindex="-1">{{ tituloVista() }}</h2>
+<mat-dialog-content [attr.aria-busy]="pendiente()">
+  <div [hidden]="vista() !== 'edicion'" [attr.aria-hidden]="vista() !== 'edicion' ? 'true' : null">
+    <fieldset [disabled]="pendiente()">
+      <ng-content />
+    </fieldset>
+  </div>
+  @switch (vista()) {
+    @case ('borrado') {
+      <p class="mensaje">{{ mensajeBorrado() }}</p>
+    }
+    @case ('descarte') {
+      <p class="mensaje">Si sales ahora, se perderán los cambios que has hecho.</p>
+    }
+    @case ('bloqueo') {
+      @if (bloqueo(); as impedimento) {
+        <p class="mensaje">{{ impedimento.mensaje }}</p>
+        @if (impedimento.destino; as destino) {
+          <a class="dependientes" [href]="destino.url" (click)="navegar($event, destino.url)">{{ destino.texto }}</a>
+        }
+      }
+    }
+  }
+  @if (errores().length && (vista() === 'edicion' || vista() === 'borrado')) {
+    <div class="errores" role="alert">
+      @for (error of errores(); track $index) {
+        <p>{{ error }}</p>
+      }
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions class="l-extremo l-extremo--acciones">
+  @if (vista() === 'edicion') {
+    @if (edicion()) {
+      <div class="l-extremo__izquierda">
+        <button type="button" class="c-boton c-boton--funcion-peligrosa c-boton--importancia-terciaria"
+          [disabled]="pendiente()" (click)="solicitarBorrado()">Borrar</button>
+      </div>
+    }
+    <div class="l-extremo__derecha l-acciones">
+      <button type="button" class="c-boton c-boton--funcion-normal c-boton--importancia-terciaria"
+        [disabled]="pendiente()" (click)="solicitarCierre()">Cancelar</button>
+      <button type="button" class="c-boton c-boton--funcion-normal c-boton--importancia-primaria"
+        [disabled]="pendiente()" (click)="guardar.emit()">Guardar</button>
+    </div>
+  } @else {
+    <div class="l-extremo__derecha l-acciones">
+      @switch (vista()) {
+        @case ('borrado') {
+          <button type="button" class="c-boton c-boton--funcion-normal c-boton--importancia-terciaria"
+            [disabled]="pendiente()" (click)="volver()">Cancelar</button>
+          <button type="button" class="c-boton c-boton--funcion-peligrosa c-boton--importancia-primaria"
+            [disabled]="pendiente()" (click)="borrar.emit()">Borrar</button>
+        }
+        @case ('bloqueo') {
+          <button type="button" class="c-boton c-boton--funcion-normal c-boton--importancia-primaria"
+            [disabled]="pendiente()" (click)="volver()">Volver</button>
+        }
+        @case ('descarte') {
+          <button type="button" class="c-boton c-boton--funcion-normal c-boton--importancia-terciaria"
+            (click)="volver()">Seguir editando</button>
+          <button type="button" class="c-boton c-boton--funcion-peligrosa c-boton--importancia-primaria"
+            (click)="descartar()">Descartar cambios</button>
+        }
+      }
+    </div>
+  }
+</mat-dialog-actions>

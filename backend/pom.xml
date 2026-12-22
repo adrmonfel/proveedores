@@ -111,11 +111,12 @@
 							<generateApiTests>false</generateApiTests>
 							<generateModelTests>false</generateModelTests>
 							<apisToGenerate>Comunidades,Provincias,Municipios</apisToGenerate>
-							<modelsToGenerate>ComunidadResponse,ProvinciaResponse,MunicipioResponse,MunicipioDetalleResponse</modelsToGenerate>
+							<modelsToGenerate>ComunidadResponse,ComunidadAltaRequest,ComunidadEdicionRequest,ComunidadResumenResponse,ProvinciaResponse,ProvinciaDetalleResponse,ProvinciaAltaRequest,ProvinciaEdicionRequest,MunicipioResponse,MunicipioDetalleResponse,MunicipioCompletoResponse,PaginaMunicipiosResponse,MunicipioAltaRequest,MunicipioEdicionRequest</modelsToGenerate>
 							<apiPackage>es.mestral.proveedores.territorios.internal.controller</apiPackage>
 							<modelPackage>es.mestral.proveedores.territorios.internal.controller.dto</modelPackage>
 							<schemaMappings>
 								<schemaMapping>Problema=org.springframework.http.ProblemDetail</schemaMapping>
+								<schemaMapping>ProblemaConflicto=org.springframework.http.ProblemDetail</schemaMapping>
 							</schemaMappings>
 							<configOptions>
 								<useSpringBoot4>true</useSpringBoot4>

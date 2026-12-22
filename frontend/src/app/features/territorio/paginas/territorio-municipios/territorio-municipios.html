@@ -1,0 +1,48 @@
+<header class="cabecera-pagina l-extremo l-extremo--acciones">
+  <div class="l-extremo__izquierda">
+    <h1>Municipios</h1>
+    <p class="cabecera-pagina__descripcion">Pulsa un municipio para editarlo.</p>
+  </div>
+  <button #botonNuevo class="c-boton c-boton--funcion-normal c-boton--importancia-primaria l-extremo__derecha"
+    type="button" (click)="abrir(null, botonNuevo)">Nuevo municipio</button>
+</header>
+
+<mf-tarjeta-tabla
+  [cargando]="cargando()"
+  [actualizando]="actualizando()"
+  [errores]="errores()"
+  [vacia]="municipios().length === 0"
+  [mensajeVacio]="mensajeVacio()"
+  [busqueda]="texto()"
+  etiquetaBusqueda="Buscar municipio"
+  [filtros]="filtros()"
+  [paginacion]="paginacion()"
+  (busquedaChange)="escribir($event)"
+  (quitarFiltro)="quitarFiltro($event)"
+  (paginaChange)="irAPagina($event)"
+  (reintentar)="reintentar()"
+>
+  <ng-template>
+    <table class="c-tabla" aria-label="Municipios">
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Provincia</th>
+          <th scope="col" class="c-tabla__columna--prescindible">Comunidad</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (municipio of municipios(); track municipio.codigo) {
+          <tr class="c-tabla__fila--interactiva" (click)="abrir(municipio, botonNombre)">
+            <th scope="row">
+              <button #botonNombre type="button" class="c-tabla__accion"
+                (click)="$event.stopPropagation(); abrir(municipio, botonNombre)">@for (variante of variantes(municipio.nombre); track $index) {{{ variante }}<wbr />}</button>
+            </th>
+            <td>@for (variante of variantes(municipio.provincia.nombre); track $index) {{{ variante }}<wbr />}</td>
+            <td class="c-tabla__columna--prescindible">{{ municipio.comunidad.nombre }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </ng-template>
+</mf-tarjeta-tabla>

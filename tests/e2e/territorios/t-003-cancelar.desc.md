@@ -17,8 +17,8 @@
 **Steps:**
   1. Abrir `/territorios`, elegir «Comunitat Valenciana», «Valencia/València» y «València» y pulsar «Aceptar»
     - expect: la URL es `/territorios?municipio=46250` y se ve «Municipio elegido», «València» y «Valencia/València · Comunitat Valenciana»
-  2. Elegir «Madrid, Comunidad de» en «Comunidad autónoma» y «Alcalá de Henares» en «Municipio», sin aceptar
-    - expect: los campos tienen «Madrid, Comunidad de», «Madrid» y «Alcalá de Henares»
+  2. Elegir «Comunidad de Madrid» en «Comunidad autónoma» y «Alcalá de Henares» en «Municipio», sin aceptar
+    - expect: los campos tienen «Comunidad de Madrid», «Madrid» y «Alcalá de Henares»
     - expect: se sigue viendo «Municipio elegido», «València» y «Valencia/València · Comunitat Valenciana»
   3. Pulsar «Cancelar»
     - expect: los campos vuelven a tener «Comunitat Valenciana», «Valencia/València» y «València»

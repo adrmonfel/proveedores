@@ -1,0 +1,18 @@
+@use '@angular/material' as mat;
+@use 'sass:map';
+@use '../../s01_utilities/variables';
+
+.mf-aviso-exito {
+  @include mat.snack-bar-overrides((
+    container-color: var(--mf-sem-color-cabecera),
+    supporting-text-color: var(--mf-sem-color-superficie),
+    container-shape: var(--mf-sem-border-radius),
+  ));
+}
+
+@media (width >= map.get(variables.$breakpoints, 'desktop')) {
+  .cdk-global-overlay-wrapper:has(.mf-aviso-exito) {
+    box-sizing: border-box;
+    padding-inline-start: var(--mf-sys-width-200);
+  }
+}

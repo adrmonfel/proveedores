@@ -12,7 +12,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 
 import { ActivatedRoute, Router } from '@angular/router';
-import { nombreNatural } from '../../../../shared/common/nombre-natural/nombre-natural';
 import {
   MunicipioElegido,
   SelectorMunicipio,
@@ -62,10 +61,8 @@ export class TerritorioElegir {
     }
     const { nombre, provincia, comunidad } = municipio;
     return {
-      nombre: nombreNatural(nombre),
-      localizacion: comunidad === undefined
-        ? nombreNatural(provincia)
-        : `${nombreNatural(provincia)} · ${nombreNatural(comunidad)}`,
+      nombre,
+      localizacion: comunidad === undefined ? provincia : `${provincia} · ${comunidad}`,
     };
   });
 

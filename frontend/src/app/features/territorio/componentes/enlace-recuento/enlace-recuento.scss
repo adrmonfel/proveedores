@@ -1,0 +1,33 @@
+a {
+  // A los lados no pasa del relleno de la celda: si sobresaliera, la tabla se desplazaría en horizontal.
+  --mf-enlace-recuento-padding-horizontal: min(var(--mf-sys-padding-2), var(--mf-tabla-padding-horizontal));
+
+  display: inline-block;
+  // El relleno agranda la zona de clic sin mover la cifra.
+  margin: calc(-1 * var(--mf-sys-margin-2)) calc(-1 * var(--mf-enlace-recuento-padding-horizontal));
+  padding: var(--mf-sys-padding-2) var(--mf-enlace-recuento-padding-horizontal);
+  color: var(--mf-sem-color-texto);
+  font-weight: var(--mf-sys-font-weight-5);
+  text-decoration: none;
+
+  // La flecha es decorativa: el texto alternativo vacío la oculta a los lectores de pantalla.
+  &::after {
+    content: '›';
+    content: '›' / '';
+    display: inline-block;
+    margin-inline-start: var(--mf-sys-margin-1);
+    color: var(--mf-sem-color-texto-secundario);
+  }
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: var(--mf-sys-border-width-2) solid var(--mf-sem-color-foco);
+    // Por dentro: en la última columna, la región de la tabla lo cortaría por la derecha.
+    outline-offset: calc(-1 * var(--mf-sys-border-width-2));
+    border-radius: var(--mf-sem-border-radius);
+  }
+}

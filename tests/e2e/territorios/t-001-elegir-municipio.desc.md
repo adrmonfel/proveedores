@@ -2,7 +2,7 @@
 
 ## Application Overview
 
-Camino principal de la página `/territorios`, que es también la de inicio. Se busca la comunidad autónoma escribiendo una parte de su nombre, después la provincia y después el municipio, y «Aceptar» guarda el municipio en la URL. Al recargar, los tres campos se rellenan desde ella. La aplicación no tiene login.
+Camino principal de la página `/territorios`, accesible desde la navegación lateral de la aplicación. Se busca la comunidad autónoma escribiendo una parte de su nombre, después la provincia y después el municipio, y «Aceptar» guarda el municipio en la URL. Al recargar, los tres campos se rellenan desde ella. La aplicación no tiene login.
 
 ## Test Scenarios
 
@@ -15,7 +15,8 @@ Camino principal de la página `/territorios`, que es también la de inicio. Se 
 **File:** `tests/e2e/territorios/t-001-elegir-municipio.spec.ts`
 
 **Steps:**
-  1. Abrir la aplicación
+  1. Abrir la aplicación y pulsar «Elegir municipio»
+    - expect: la URL es `/territorios`
     - expect: los campos «Comunidad autónoma», «Provincia» y «Municipio» están vacíos, y solo el primero, activado
     - expect: no se ve ningún municipio elegido
   2. Escribir «valencia» en «Comunidad autónoma»

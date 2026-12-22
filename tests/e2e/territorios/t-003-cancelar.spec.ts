@@ -31,11 +31,11 @@ test('t-003-cancelar', async ({ page }) => {
   });
 
   await test.step('Elegir «Alcalá de Henares», en «Madrid», sin aceptar → el aceptado es el de antes', async () => {
-    await elegir(comunidad, 'madrid', 'Madrid, Comunidad de');
+    await elegir(comunidad, 'madrid', 'Comunidad de Madrid');
     // Es la única provincia de su comunidad: se elige sola.
     await expect(provincia).toHaveValue('Madrid');
     await elegir(municipio, 'alcala', 'Alcalá de Henares');
-    await expect(comunidad).toHaveValue('Madrid, Comunidad de');
+    await expect(comunidad).toHaveValue('Comunidad de Madrid');
     await expect(provincia).toHaveValue('Madrid');
     await expect(estado).toHaveText(/^Municipio elegido\s*València\s*Valencia\/València · Comunitat Valenciana$/);
   });

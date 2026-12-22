@@ -41,8 +41,16 @@ public class ProvinciaEntity {
 		return nombre;
 	}
 
+	public void setNombre(String nombre) {
+		this.nombre = nombre;
+	}
+
 	public ComunidadEntity getComunidad() {
 		return comunidad;
+	}
+
+	public void setComunidad(ComunidadEntity comunidad) {
+		this.comunidad = comunidad;
 	}
 
 }

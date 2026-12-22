@@ -6,7 +6,7 @@ html {
     (
       background-color: var(--mf-sem-color-superficie),
       container-shape: var(--mf-sem-border-radius),
-      container-elevation-shadow: var(--mf-sys-box-shadow-2),
+      container-elevation-shadow: var(--mf-sys-box-shadow-3),
     )
   );
   @include mat.option-overrides(

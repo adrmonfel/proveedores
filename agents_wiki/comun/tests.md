@@ -8,7 +8,7 @@ Las órdenes para lanzarlos están en `/AGENTS.md`.
 
 | Tests | Dónde van | Qué necesitan | Qué prueban |
 |---|---|---|---|
-| Backend | `/backend/src/test/`, en el paquete de lo que prueban | Solo Java: ni Docker ni base de datos | Cada clase por separado, los controllers con `@WebMvcTest`, la arquitectura y el SQL de la migración |
+| Backend | `/backend/src/test/`, en el paquete de lo que prueban | Solo Java: ni Docker ni base de datos | Cada clase por separado, los controllers con `@WebMvcTest`, la arquitectura, el SQL que carga los datos y la migración Java, con una conexión simulada |
 | Frontend | Junto a lo que prueban, en un `.spec.ts` | Solo sus paquetes: simulan las peticiones | Los servicios, los componentes y las páginas |
 | API | `/tests/api/` | La aplicación arrancada | Lo que depende de la base de datos real: que la migración se ha ejecutado, las consultas de los `DaoImpl`, que ningún test del backend ejecuta, el orden de las listas y los errores |
 | e2e | `/tests/e2e/<funcionalidad>/` | La aplicación arrancada y Chromium | Lo que hace el usuario, en un navegador de verdad |
@@ -32,6 +32,8 @@ Los de API y los e2e usan Playwright. Son los proyectos `api` y `e2e` de `/tests
 - **Van al puerto del frontend**, el del `.env` del worktree o el 4200. Los de API también, a través de su proxy.
 - **Chromium se instala una vez en cada ordenador**: `npx playwright install chromium`, en `tests/`.
 - Los de API importan `test` y `expect` de `@playwright/test`. No consultan la base de datos: solo miran lo que responde la API.
+- **Las pruebas de API que cambian territorios van en `/tests/api/territorios.spec.ts`, con las que comprueban los totales oficiales.** Playwright ejecuta en serie las de un mismo fichero; en otro, cambiarían los datos mientras se cuentan. La última del fichero comprueba que no ha quedado nada cambiado.
+- **Cada prueba borra lo que crea**, los hijos antes que los padres, y usa códigos libres y nombres propios.
 
 ## Escribir un e2e
 
@@ -48,12 +50,17 @@ Reglas:
 - **Las esperas las hacen las aserciones** (`await expect(…)`), nunca `waitForTimeout`.
 - **Si la aplicación está mal, se arregla la aplicación.** Los espacios sobrantes al principio o al final de un texto que presenta la aplicación son también defectos de la aplicación. Se corrige el texto que genera la plantilla o el componente y se conserva la aserción exacta. No se usa `test.skip` ni `test.fixme`, ni se quita o se relaja una aserción.
 - Cada test abre la página y no depende de otro.
+- **Los municipios solo los cambia `t-015-crud-municipios`.** Los e2e se ejecutan a la vez, así que los demás no comprueban el total de 8.132 ni los recuentos de Soria y Teruel, que son las provincias que usa.
+- **Los datos creados se borran en `test.afterEach`**, no en un `finally`: si se agota el tiempo del test, el `finally` ya no puede hacer peticiones y los datos se quedan. El ejemplo es `t-012-crud-provincias`.
 
 ### Lo que conviene saber
 
 - **Un 4xx también hace fallar el test**, porque Chromium lo escribe en la consola como error. Los 4xx se prueban en los de API, y cómo los enseña la pantalla, en los del frontend.
 - **La lista abierta de un autocompletado tapa los botones de debajo.** Antes de pulsarlos hay que elegir una opción o pulsar fuera, por ejemplo en el título.
-- **La lista se filtra unos milisegundos después de escribir.** Se comprueba entera con `toHaveText([…])`, que espera, y no leyéndola una vez.
+- **En un diálogo se espera a su foco inicial antes de escribir en un autocompletado**, con `toBeFocused()` sobre el primer campo editable. El diálogo pone ese foco al terminar de abrirse y, si ya se está escribiendo, cierra la lista.
+- **La lista se filtra unos milisegundos después de escribir.** Se comprueba entera con `toHaveText([…])`, que espera, y no leyéndola una vez. El buscador de un listado tarda algo más y mientras tanto se ven las filas anteriores: antes de leerlas se espera al intervalo nuevo («1–20 de 40»).
+- **Un enlace dentro de una fila puede esconder que el clic también abre la fila.** Si la página de destino ya se ha cargado, la navegación termina antes de que el clic llegue a la fila, y el test pasa aunque el fallo exista. Se recarga antes de pulsarlo, como en `t-016-municipios-de-un-territorio`.
+- **Dos avisos seguidos se ven a la vez un momento.** Antes de volver a guardar se espera a que desaparezca el primero, con `toBeHidden()`.
 - **Un nombre encaja también si es parte de otro**: «València» está en «Valencia/València», y «Murcia» y «Madrid», en el nombre de su comunidad. Para encontrar solo el que se busca hace falta `exact: true`.
 - **Con el campo vacío, su etiqueta puede recibir el clic.** La de «Comunidad autónoma» es tan larga que ocupa el centro del campo, y Playwright no puede pulsar el `combobox`. Se pulsa la etiqueta, con `getByText` y `exact: true`, como en `t-006-salir-sin-elegir`. Con `fill()` no pasa. El ejemplo del campo aparece al enfocar, por lo que se localiza el combobox por su etiqueta de Material.
 - **Los botones propios son botones nativos.** Las acciones se localizan con `getByRole("button", { name: "Aceptar" })` (o «Cancelar», «Limpiar» y «Reintentar»). El grupo de campos tiene el nombre «Selección de municipio» y el enlace de navegación se llama «Elegir municipio». El enlace activo expone `aria-current="page"` incluso con un municipio en la URL.

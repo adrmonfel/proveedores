@@ -1,0 +1,7 @@
+// Estilos comunes de los formularios que van dentro de mf-marco-dialogo.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}

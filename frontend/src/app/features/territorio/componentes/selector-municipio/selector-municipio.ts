@@ -29,7 +29,7 @@ const NINGUNO = {
   comunidadDeLaProvincia: '',
 };
 
-/** Un municipio con los nombres de su provincia y de su comunidad, tal como los da el INE. */
+/** Un municipio con los nombres de su provincia y de su comunidad, en forma natural, tal como los devuelve la API. */
 export interface MunicipioElegido extends Opcion {
   provincia: string;
   /** No se sabe si ha fallado la lista de comunidades. */
@@ -83,9 +83,9 @@ export class SelectorMunicipio implements FormValueControl<string> {
     disabled(ruta.municipio, {
       when: ({ valueOf }) => !valueOf(ruta.comunidad) || !valueOf(ruta.provincia),
     });
-    required(ruta.comunidad, { message: 'Elige una comunidad autónoma de la lista' });
-    required(ruta.provincia, { message: 'Elige una provincia de la lista' });
-    required(ruta.municipio, { message: 'Elige un municipio de la lista' });
+    required(ruta.comunidad, { message: 'Elige una comunidad autónoma de la lista.' });
+    required(ruta.provincia, { message: 'Elige una provincia de la lista.' });
+    required(ruta.municipio, { message: 'Elige un municipio de la lista.' });
   });
 
   private readonly comunidad = computed(() => this.codigos().comunidad);

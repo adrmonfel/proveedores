@@ -1,0 +1,62 @@
+<mf-marco-dialogo
+  [titulo]="edicion ? 'Editar provincia' : 'Nueva provincia'"
+  [edicion]="edicion"
+  mensajeBorrado="La provincia se borrará definitivamente. Esta acción no se puede deshacer."
+  [nombreEntidad]="datosIniciales.nombre"
+  [datosIniciales]="estadoInicial()"
+  [datosActuales]="estadoActual()"
+  [bloqueoBorrado]="bloqueoBorrado()"
+  [errores]="erroresGenerales()"
+  (guardar)="enviar()"
+  (borrar)="borrar()"
+>
+  <form [formRoot]="campos" class="l-formulario">
+    @if (edicion) {
+      <dl class="c-dato-fijo">
+        <dt>Código</dt>
+        <dd>{{ datosIniciales.codigo }}</dd>
+      </dl>
+    } @else {
+      <mat-form-field appearance="outline" subscriptSizing="fixed">
+        <mat-label>Código</mat-label>
+        <input matInput type="text" inputmode="numeric" [formField]="campos.codigo" [errorStateMatcher]="matcherCodigo" />
+        @if (errorCodigo(); as error) {
+          <mat-error>{{ error }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" subscriptSizing="fixed">
+      <mat-label>Nombre</mat-label>
+      <input matInput type="text" [formField]="campos.nombre" [errorStateMatcher]="matcherNombre" />
+      @if (errorNombre(); as error) {
+        <mat-error>{{ error }}</mat-error>
+      }
+    </mat-form-field>
+    <mf-autocompletado
+      [formField]="campos.comunidad"
+      [opciones]="comunidades()"
+      [cargando]="recursoComunidades.isLoading()"
+      [mostrarError]="!!errorComunidad()"
+      etiqueta="Comunidad autónoma"
+      placeholder="Ej. Comunitat Valenciana"
+      mensajeNoEstaEnLaLista="Elige una comunidad autónoma de la lista."
+    />
+    @if (recursoComunidades.error()) {
+      <div class="c-carga-fallida">
+        <div role="alert">
+          @for (mensaje of erroresDeCarga(); track $index) {
+            <p>{{ mensaje }}</p>
+          }
+        </div>
+        <button
+          class="c-boton c-boton--funcion-normal c-boton--importancia-secundaria"
+          type="button"
+          (click)="recursoComunidades.reload()"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+    <button type="submit" hidden></button>
+  </form>
+</mf-marco-dialogo>

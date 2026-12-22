@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  padding-inline-start: var(--mf-sys-padding-3);
+  color: var(--mf-sem-color-texto-secundario);
+  pointer-events: none;
+}
+
+svg {
+  display: block;
+  width: var(--mf-sys-size-6);
+  height: var(--mf-sys-size-6);
+}

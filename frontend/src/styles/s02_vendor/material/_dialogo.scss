@@ -1,0 +1,40 @@
+@use '@angular/material' as mat;
+@use 'sass:map';
+@use '../../s01_utilities/variables';
+
+.mf-dialogo-formulario {
+  --mf-dialogo-ancho: min(var(--mf-sys-width-500), calc(100vw - var(--mf-sys-size-8)));
+  --mf-dialogo-alto: auto;
+  --mf-dialogo-alto-maximo: calc(100dvh - var(--mf-sys-size-8));
+
+  @include mat.dialog-overrides((
+    container-color: var(--mf-sem-color-superficie),
+    container-shape: var(--mf-sys-border-radius-5),
+    container-elevation-shadow: var(--mf-sys-box-shadow-5),
+    container-min-width: 0,
+    subhead-color: var(--mf-sem-color-texto),
+    subhead-size: var(--mf-sys-font-size-6),
+    subhead-weight: var(--mf-sys-font-weight-6),
+    supporting-text-color: var(--mf-sem-color-texto),
+    supporting-text-size: var(--mf-sem-font-size),
+    headline-padding: var(--mf-sys-padding-4) var(--mf-sys-padding-5),
+    content-padding: var(--mf-sys-padding-2) var(--mf-sys-padding-5),
+    with-actions-content-padding: var(--mf-sys-padding-2) var(--mf-sys-padding-5),
+    actions-padding: var(--mf-sys-padding-4) var(--mf-sys-padding-5),
+  ));
+}
+
+.mf-dialogo-formulario-fondo {
+  background-color: color-mix(in srgb, var(--mf-sem-color-sombra) 45%, transparent);
+  backdrop-filter: blur(var(--mf-sys-size-2));
+}
+
+@media (width < map.get(variables.$breakpoints, 'desktop')) {
+  .mf-dialogo-formulario {
+    --mf-dialogo-ancho: 100vw;
+    --mf-dialogo-alto: 100dvh;
+    --mf-dialogo-alto-maximo: 100dvh;
+
+    @include mat.dialog-overrides((container-shape: 0));
+  }
+}

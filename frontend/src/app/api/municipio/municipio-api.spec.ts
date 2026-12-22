@@ -1,9 +1,11 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
 import { mensajesError } from '../api';
 import { MunicipioApi } from './municipio-api';
-import type { Municipio, MunicipioDetalle } from './municipio.model';
+import type { ProblemaConflicto } from '../views/problema.model';
+import type { Municipio, MunicipioCompleto, MunicipioDetalle, PaginaMunicipios } from './municipio.model';
 
 describe('MunicipioApi', () => {
   const VALENCIA: Municipio[] = [{ codigo: '46250', nombre: 'València' }];
@@ -99,7 +101,7 @@ describe('MunicipioApi', () => {
     await esperarRespuesta();
 
     expect(recurso.hasValue()).toBe(false);
-    expect(mensajesError(recurso.error())).toEqual(['No existe la provincia 99']);
+    expect(mensajesError(recurso.error())).toEqual(['No existe la provincia 99.']);
   });
 
   it('no busca nada sin código de municipio', () => {
@@ -145,6 +147,112 @@ describe('MunicipioApi', () => {
     await esperarRespuesta();
 
     expect(recurso.hasValue()).toBe(false);
-    expect(mensajesError(recurso.error())).toEqual([detail]);
+    expect(mensajesError(recurso.error())).toEqual([detail + '.']);
+  });
+
+  describe('el listado paginado y las mutaciones', () => {
+    const LISTADO = '/api/municipios';
+    const GATOVA: MunicipioCompleto = {
+      codigo: '46902',
+      nombre: 'Gátova',
+      provincia: { codigo: '46', nombre: 'Valencia/València' },
+      comunidad: { codigo: '10', nombre: 'Comunitat Valenciana' },
+    };
+    const PAGINA: PaginaMunicipios = { elementos: [GATOVA], total: 8132, pagina: 1, tamano: 20 };
+
+    function pedirPagina() {
+      const api = TestBed.inject(MunicipioApi);
+      const consulta = { busqueda: signal(''), comunidad: signal(''), provincia: signal(''), pagina: signal(1) };
+      const recurso = TestBed.runInInjectionContext(() =>
+        api.getMunicipiosPaginados(consulta.busqueda, consulta.comunidad, consulta.provincia, consulta.pagina),
+      );
+      TestBed.tick();
+      return { consulta, recurso };
+    }
+
+    it('sin búsqueda ni filtros pide solo la página', async () => {
+      const { recurso } = pedirPagina();
+      expect(recurso.hasValue()).toBe(false);
+      http.expectOne({ method: 'GET', url: `${LISTADO}?pagina=1` }).flush(PAGINA);
+      await esperarRespuesta();
+      expect(recurso.value()).toEqual(PAGINA);
+    });
+
+    it('combina la búsqueda, los filtros y la página, y quita los que se vacían', async () => {
+      const { consulta, recurso } = pedirPagina();
+      http.expectOne(`${LISTADO}?pagina=1`).flush(PAGINA);
+      await esperarRespuesta();
+
+      consulta.busqueda.set('peña 100% +a&b');
+      consulta.comunidad.set('08');
+      consulta.provincia.set('02');
+      consulta.pagina.set(3);
+      TestBed.tick();
+      expect(recurso.hasValue()).toBe(false);
+      const peticion = http.expectOne(({ url }) => url === LISTADO);
+      const parametros = new URL(peticion.request.urlWithParams, 'http://localhost').searchParams;
+      expect(Object.fromEntries(parametros)).toEqual({
+        busqueda: 'peña 100% +a&b', comunidad: '08', provincia: '02', pagina: '3',
+      });
+      const vacia: PaginaMunicipios = { elementos: [], total: 0, pagina: 3, tamano: 20 };
+      peticion.flush(vacia);
+      await esperarRespuesta();
+      expect(recurso.value()).toEqual(vacia);
+
+      consulta.busqueda.set('');
+      consulta.comunidad.set('');
+      consulta.pagina.set(1);
+      TestBed.tick();
+      http.expectOne(`${LISTADO}?provincia=02&pagina=1`).flush(PAGINA);
+      await esperarRespuesta();
+    });
+
+    it('la respuesta de una búsqueda anterior no sustituye a la última', async () => {
+      const { consulta, recurso } = pedirPagina();
+      const anterior = http.expectOne(`${LISTADO}?pagina=1`);
+      consulta.busqueda.set('gat');
+      TestBed.tick();
+      expect(anterior.cancelled).toBe(true);
+      http.expectOne(`${LISTADO}?busqueda=gat&pagina=1`).flush({ ...PAGINA, total: 1 });
+      await esperarRespuesta();
+      expect(recurso.value()?.total).toBe(1);
+    });
+
+    it('crea, edita y traslada con los códigos de texto', async () => {
+      const api = TestBed.inject(MunicipioApi);
+      const datos = { codigo: '02001', nombre: 'La Peña' };
+      const alta = firstValueFrom(api.crearMunicipio(datos));
+      const post = http.expectOne({ method: 'POST', url: LISTADO });
+      expect(post.request.body).toEqual(datos);
+      const creado = { ...GATOVA, ...datos };
+      post.flush(creado, { status: 201, statusText: 'Created' });
+      expect(await alta).toEqual(creado);
+
+      const edicion = firstValueFrom(api.editarMunicipio('02001', { nombre: 'La Pena' }));
+      const put = http.expectOne({ method: 'PUT', url: `${LISTADO}/02001` });
+      expect(put.request.body).toEqual({ nombre: 'La Pena' });
+      put.flush({ ...creado, nombre: 'La Pena' });
+      expect(await edicion).toEqual({ ...creado, nombre: 'La Pena' });
+
+      const traslado = firstValueFrom(api.editarMunicipio('02001', { codigo: '01009', nombre: 'La Peña' }));
+      const putTraslado = http.expectOne({ method: 'PUT', url: `${LISTADO}/02001` });
+      expect(putTraslado.request.body).toEqual({ codigo: '01009', nombre: 'La Peña' });
+      putTraslado.flush({ ...creado, codigo: '01009' });
+      expect((await traslado).codigo).toBe('01009');
+    });
+
+    it('borra por el código y propaga el conflicto de unicidad', async () => {
+      const api = TestBed.inject(MunicipioApi);
+      const baja = firstValueFrom(api.borrarMunicipio('02001'));
+      http.expectOne({ method: 'DELETE', url: `${LISTADO}/02001` }).flush(null, { status: 204, statusText: 'No Content' });
+      await baja;
+
+      const repetido = firstValueFrom(api.crearMunicipio({ codigo: '46902', nombre: 'Otro' }));
+      const error: ProblemaConflicto = {
+        title: 'Conflicto', status: 409, tipo: 'unicidad', campo: 'codigo', detail: 'Ya existe un municipio con ese código',
+      };
+      http.expectOne({ method: 'POST', url: LISTADO }).flush(error, { status: 409, statusText: 'Conflict' });
+      await expect(repetido).rejects.toMatchObject({ status: 409, error });
+    });
   });
 });

@@ -33,4 +33,8 @@ public class ComunidadEntity {
 		return nombre;
 	}
 
+	public void setNombre(String nombre) {
+		this.nombre = nombre;
+	}
+
 }

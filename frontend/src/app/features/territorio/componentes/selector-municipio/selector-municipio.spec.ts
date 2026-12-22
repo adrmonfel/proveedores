@@ -1,3 +1,4 @@
+import type { Comunidad } from '../../../../api/comunidad/comunidad.model';
 import { TestKey } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -14,11 +15,11 @@ interface Opcion {
   nombre: string;
 }
 
-const COMUNIDADES: Opcion[] = [
-  { codigo: '18', nombre: 'Ceuta' },
-  { codigo: '10', nombre: 'Comunitat Valenciana' },
-  { codigo: '19', nombre: 'Melilla' },
-  { codigo: '14', nombre: 'Murcia, Región de' },
+const COMUNIDADES: Comunidad[] = [
+  { codigo: '18', nombre: 'Ceuta', provincias: 1, municipios: 1 },
+  { codigo: '10', nombre: 'Comunitat Valenciana', provincias: 2, municipios: 4 },
+  { codigo: '19', nombre: 'Melilla', provincias: 1, municipios: 1 },
+  { codigo: '14', nombre: 'Región de Murcia', provincias: 1, municipios: 2 },
 ];
 const PROVINCIAS: Record<string, Opcion[]> = {
   '10': [
@@ -46,10 +47,10 @@ const MUNICIPIOS: Record<string, Opcion[]> = {
   '52': [{ codigo: '52001', nombre: 'Melilla' }],
 };
 const VALENCIA = ['Comunitat Valenciana', 'Valencia/València', 'València'];
-const FALTA_COMUNIDAD = 'Elige una comunidad autónoma de la lista';
-const FALTA_PROVINCIA = 'Elige una provincia de la lista';
-const FALTA_MUNICIPIO = 'Elige un municipio de la lista';
-const SIN_CONEXION = 'No se ha podido conectar con el servidor';
+const FALTA_COMUNIDAD = 'Elige una comunidad autónoma de la lista.';
+const FALTA_PROVINCIA = 'Elige una provincia de la lista.';
+const FALTA_MUNICIPIO = 'Elige un municipio de la lista.';
+const SIN_CONEXION = 'No se ha podido conectar con el servidor.';
 
 @Component({
   imports: [FormField, SelectorMunicipio],
@@ -229,6 +230,24 @@ describe('SelectorMunicipio', () => {
     return entradas().map((entrada) => entrada.value);
   }
 
+  it('muestra los nombres naturales en el orden INE recibido y encuentra los artículos', async () => {
+    arrancar();
+    await responder('/api/comunidades', [
+      { codigo: '04', nombre: 'Illes Balears', provincias: 1, municipios: 67 },
+      { codigo: '18', nombre: 'Ceuta', provincias: 1, municipios: 1 },
+      { codigo: '14', nombre: 'Región de Murcia', provincias: 1, municipios: 45 },
+    ]);
+    await buscarCampos();
+    expect(await opcionesDe(comunidad)).toEqual(['Illes Balears', 'Ceuta', 'Región de Murcia']);
+    await comunidad.enterText('region de');
+    await cederElTurno();
+    expect(await opcionesDe(comunidad)).toEqual(['Región de Murcia']);
+    pulsarOpcion('Región de Murcia');
+    await responderProvincias('14');
+    await responderMunicipios('30');
+    expect(await textos()).toEqual(['Región de Murcia', 'Murcia', '']);
+  });
+
   describe('cada campo depende del anterior', () => {
     it('al principio solo está activa la comunidad, y cada uno se activa al elegir el anterior', async () => {
       await crear();
@@ -312,9 +331,9 @@ describe('SelectorMunicipio', () => {
     it('en una comunidad de una provincia, esta se elige sola, y al volver a una de varias queda vacía', async () => {
       await crearConValencia();
 
-      await elegirComunidad('Murcia, Región de', '14');
+      await elegirComunidad('Región de Murcia', '14');
       await responderMunicipios('30');
-      expect(await textos()).toEqual(['Murcia, Región de', 'Murcia', '']);
+      expect(await textos()).toEqual(['Región de Murcia', 'Murcia', '']);
       expect(await desactivados()).toEqual([false, false, false]);
       expect(valor()).toBe('');
       expect(await errores()).toEqual([]);
@@ -379,7 +398,7 @@ describe('SelectorMunicipio', () => {
       await responderBusqueda('30043', '14');
       await responderProvincias('14');
       await responderMunicipios('30');
-      expect(await textos()).toEqual(['Murcia, Región de', 'Murcia', 'Yecla']);
+      expect(await textos()).toEqual(['Región de Murcia', 'Murcia', 'Yecla']);
       expect(valor()).toBe('30043');
 
       formulario.datos.set({ municipio: '' });
@@ -418,13 +437,13 @@ describe('SelectorMunicipio', () => {
       // Con la búsqueda pendiente no se pueden usar los harness.
       entradas()[0].dispatchEvent(new Event('focusin'));
       TestBed.tick();
-      pulsarOpcion('Murcia, Región de');
+      pulsarOpcion('Región de Murcia');
       await responderProvincias('14');
       await responderMunicipios('30');
       await buscarCampos();
 
       expect(busqueda.cancelled).toBe(true);
-      expect(await textos()).toEqual(['Murcia, Región de', 'Murcia', '']);
+      expect(await textos()).toEqual(['Región de Murcia', 'Murcia', '']);
       expect(valor()).toBe('');
     });
 

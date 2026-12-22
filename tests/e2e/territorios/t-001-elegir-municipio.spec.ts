@@ -7,8 +7,10 @@ test('t-001-elegir-municipio', async ({ page }) => {
   const opciones = page.getByRole('option');
   const estado = page.getByRole('status');
 
-  await test.step('Abrir la aplicación → los campos están vacíos y solo está activada la comunidad', async () => {
+  await test.step('Abrir la aplicación y pulsar «Elegir municipio» → los campos están vacíos y solo está activada la comunidad', async () => {
     await page.goto('/');
+    await page.getByRole('link', { name: 'Elegir municipio' }).click();
+    await expect(page).toHaveURL('/territorios');
     await expect(comunidad).toHaveValue('');
     await expect(comunidad).toBeEnabled();
     await expect(provincia).toHaveValue('');

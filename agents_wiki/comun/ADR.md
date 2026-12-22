@@ -1,5 +1,5 @@
 ---
-description: Por qué la API sale de un contrato OpenAPI, los errores son ProblemDetail, la aplicación se opera con devops-desktop.sh, con puertos propios en cada worktree, y los tests de la aplicación entera van en tests/
+description: "Por qué la API sale de OpenAPI, los errores son ProblemDetail con conflictos estructurados, la aplicación se opera con devops-desktop.sh y los tests de aplicación entera van en tests/"
 ---
 
 # Decisiones comunes
@@ -13,10 +13,10 @@ description: Por qué la API sale de un contrato OpenAPI, los errores son Proble
 
 ## ADR-02 · Todos los errores son ProblemDetail
 
-**Contexto:** el frontend necesita un único formato de error.
-**Decisión:** un solo `GlobalExceptionHandler` responde con `ProblemDetail` (RFC 9457): 400 con `errors` si el formato es incorrecto, 404 si no existe y 422 para `BusinessException`. Las rutas de integración añaden el campo `motivo`, que es el que pide el enunciado.
-**Alternativas descartadas:** un `ApiError` propio: hace lo mismo sin ser estándar. Responder solo `{"motivo": …}` en la integración: serían dos formatos.
-**Consecuencias:** ningún controller ni módulo monta sus respuestas de error. El contrato declara este formato.
+**Contexto:** el frontend necesita un único formato de error. En los mantenimientos debe poder asociar un conflicto de unicidad a un campo y mostrar los dependientes que bloquean un borrado.
+**Decisión:** un solo `GlobalExceptionHandler` responde con `ProblemDetail` (RFC 9457). El 400 lleva `errors` si el formato es incorrecto, el 404 indica una ausencia y el 422 corresponde a `BusinessException`. El 409 distingue mediante `tipo` los conflictos de unicidad (con `campo`) y de dependencias (con `dependiente` y `cantidad`). Las rutas de integración añaden el campo `motivo`, que es el que pide el enunciado.
+**Alternativas descartadas:** un `ApiError` propio porque duplicaría el formato estándar. Responder solo `{"motivo": …}` en la integración porque habría dos formatos. Explicar un conflicto de unicidad o dependencia únicamente mediante un mensaje porque obligaría al formulario a interpretar texto.
+**Consecuencias:** los controllers y módulos lanzan las excepciones correspondientes. El contrato declara este formato y las propiedades estructuradas permiten al formulario señalar el campo duplicado o presentar el bloqueo de borrado (ver [API](api.md#errores)).
 
 ## ADR-03 · La aplicación se opera con devops-desktop.sh y cada worktree tiene sus puertos
 

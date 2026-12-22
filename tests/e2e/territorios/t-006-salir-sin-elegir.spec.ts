@@ -7,9 +7,9 @@ test('t-006-salir-sin-elegir', async ({ page }) => {
   const opciones = page.getByRole('option');
   const titulo = page.getByRole('heading', { name: 'Elegir un municipio' });
   const aceptar = page.getByRole('button', { name: 'Aceptar' });
-  const errorComunidad = page.getByText('Elige una comunidad autónoma de la lista');
-  const errorProvincia = page.getByText('Elige una provincia de la lista');
-  const errorMunicipio = page.getByText('Elige un municipio de la lista');
+  const errorComunidad = page.getByText('Elige una comunidad autónoma de la lista.');
+  const errorProvincia = page.getByText('Elige una provincia de la lista.');
+  const errorMunicipio = page.getByText('Elige un municipio de la lista.');
 
   await test.step('Pulsar «Comunidad autónoma» → se abre la lista, sin errores', async () => {
     await page.goto('/territorios');

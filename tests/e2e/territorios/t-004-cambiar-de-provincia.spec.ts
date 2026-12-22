@@ -6,8 +6,8 @@ test('t-004-cambiar-de-provincia', async ({ page }) => {
   const municipio = page.getByRole('combobox', { name: 'Municipio' });
   const opciones = page.getByRole('option');
   const aceptar = page.getByRole('button', { name: 'Aceptar' });
-  const errorProvincia = page.getByText('Elige una provincia de la lista');
-  const errorMunicipio = page.getByText('Elige un municipio de la lista');
+  const errorProvincia = page.getByText('Elige una provincia de la lista.');
+  const errorMunicipio = page.getByText('Elige un municipio de la lista.');
   const albaida = page.getByRole('option', { name: 'Albaida', exact: true });
 
   await test.step('Elegir «Albaida», en «Valencia/València» → queda elegido', async () => {

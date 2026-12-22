@@ -20,4 +20,13 @@ class ComunidadEntityMapperTest {
 		assertThat(comunidad.nombre()).isEqualTo("Comunitat Valenciana");
 	}
 
+	@Test
+	void convierteElNombreEnAmbosSentidos() {
+		ComunidadEntity entity = new ComunidadEntity("03", "Asturias, Principado de");
+		Comunidad modelo = mapper.toModel(entity);
+		assertThat(modelo.nombre()).isEqualTo("Principado de Asturias");
+		assertThat(mapper.toEntity(modelo).getNombre()).isEqualTo("Asturias, Principado de");
+		assertThat(mapper.toEntity(modelo).getCodigo()).isEqualTo(entity.getCodigo());
+	}
+
 }

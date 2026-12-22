@@ -7,23 +7,3 @@
   line-height: var(--mf-sys-line-height-5);
   color: var(--mf-sem-color-texto);
 }
-
-.campos {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--mf-sys-gap-2);
-}
-
-.carga-fallida {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mf-sys-padding-2) var(--mf-sys-padding-4);
-  margin-top: var(--mf-sys-padding-2);
-
-  p {
-    margin: 0;
-    font-size: var(--mf-sys-font-size-3);
-    color: var(--mf-sem-color-peligroso-8);
-  }
-}

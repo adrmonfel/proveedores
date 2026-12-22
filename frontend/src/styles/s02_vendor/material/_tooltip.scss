@@ -1,0 +1,12 @@
+@use '@angular/material' as mat;
+
+// El aviso emergente, con los colores del aviso de éxito.
+html {
+  @include mat.tooltip-overrides((
+    container-color: var(--mf-sem-color-cabecera),
+    container-shape: var(--mf-sem-border-radius),
+    supporting-text-color: var(--mf-sem-color-superficie),
+    supporting-text-size: var(--mf-sys-font-size-3),
+    supporting-text-line-height: var(--mf-sys-line-height-4),
+  ));
+}

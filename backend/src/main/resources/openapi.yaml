@@ -18,10 +18,10 @@ paths:
     get:
       tags: [Comunidades]
       operationId: listarComunidades
-      summary: Lista todas las comunidades autónomas, ordenadas por nombre.
+      summary: Lista todas las comunidades autónomas, ordenadas por nombre INE, con nombre natural y recuentos.
       responses:
         '200':
-          description: Las comunidades autónomas, ordenadas por nombre.
+          description: Las comunidades autónomas, ordenadas por nombre INE, con nombre natural y recuentos.
           content:
             application/json:
               schema:
@@ -29,11 +29,85 @@ paths:
                 items:
                   $ref: '#/components/schemas/ComunidadResponse'
 
+    post:
+      tags: [Comunidades]
+      operationId: crearComunidad
+      summary: Crea una comunidad autónoma.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComunidadAltaRequest'
+      responses:
+        '201':
+          description: Comunidad autónoma creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComunidadResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/OperacionNoPermitida'
+
+  /api/comunidades/{codigo}:
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        description: Código de la comunidad autónoma en el INE, de dos cifras.
+        schema:
+          type: string
+          pattern: '^[0-9]{2}$'
+          x-pattern-message: El código de comunidad autónoma son dos cifras
+        example: '10'
+    put:
+      tags: [Comunidades]
+      operationId: editarComunidad
+      summary: Cambia el nombre de una comunidad autónoma conservando su código.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComunidadEdicionRequest'
+      responses:
+        '200':
+          description: Comunidad autónoma actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComunidadResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/OperacionNoPermitida'
+    delete:
+      tags: [Comunidades]
+      operationId: borrarComunidad
+      summary: Borra una comunidad autónoma que no tenga provincias.
+      responses:
+        '204':
+          description: Comunidad autónoma borrada.
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
   /api/comunidades/{codigo}/provincias:
     get:
       tags: [Provincias]
       operationId: listarProvincias
-      summary: Lista las provincias de una comunidad autónoma, ordenadas por nombre.
+      summary: Lista las provincias de una comunidad autónoma, ordenadas por nombre INE.
       parameters:
         - name: codigo
           in: path
@@ -46,7 +120,7 @@ paths:
           example: '10'
       responses:
         '200':
-          description: Las provincias de la comunidad autónoma, ordenadas por nombre.
+          description: Las provincias de la comunidad autónoma, ordenadas por nombre INE.
           content:
             application/json:
               schema:
@@ -58,11 +132,123 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /api/provincias:
+    get:
+      tags: [Provincias]
+      operationId: listarProvinciasConRecuento
+      summary: Lista las provincias de toda España, o las de una comunidad autónoma, ordenadas por nombre INE.
+      description: >-
+        Cada provincia lleva su comunidad autónoma y su recuento de municipios. Si la comunidad autónoma
+        del filtro no existe, responde 404. Si existe y no tiene provincias, responde una lista vacía.
+      parameters:
+        - name: comunidad
+          in: query
+          required: false
+          description: Código en el INE, de dos cifras, de la comunidad autónoma por la que se filtra. Sin él salen todas las provincias.
+          schema:
+            type: string
+            pattern: '^[0-9]{2}$'
+            x-pattern-message: El código de comunidad autónoma son dos cifras
+          example: '10'
+      responses:
+        '200':
+          description: Las provincias, ordenadas por nombre INE, con su comunidad autónoma y su recuento de municipios.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProvinciaDetalleResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+    post:
+      tags: [Provincias]
+      operationId: crearProvincia
+      summary: Crea una provincia en una comunidad autónoma existente.
+      description: Si la comunidad autónoma indicada en el cuerpo no existe, responde 404 y `detail` lo dice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProvinciaAltaRequest'
+      responses:
+        '201':
+          description: Provincia creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvinciaDetalleResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/OperacionNoPermitida'
+
+  /api/provincias/{codigo}:
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        description: Código de la provincia en el INE, de dos cifras.
+        schema:
+          type: string
+          pattern: '^[0-9]{2}$'
+          x-pattern-message: El código de provincia son dos cifras
+        example: '46'
+    put:
+      tags: [Provincias]
+      operationId: editarProvincia
+      summary: Cambia el nombre y la comunidad autónoma de una provincia conservando su código.
+      description: >-
+        Responde 404 si no existe la provincia o si no existe la comunidad autónoma indicada en el cuerpo.
+        `detail` dice cuál de las dos falta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProvinciaEdicionRequest'
+      responses:
+        '200':
+          description: Provincia actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvinciaDetalleResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/OperacionNoPermitida'
+    delete:
+      tags: [Provincias]
+      operationId: borrarProvincia
+      summary: Borra una provincia que no tenga municipios.
+      responses:
+        '204':
+          description: Provincia borrada.
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
   /api/provincias/{codigo}/municipios:
     get:
       tags: [Municipios]
       operationId: listarMunicipios
-      summary: Lista los municipios de una provincia, ordenados por nombre.
+      summary: Lista los municipios de una provincia, ordenados por nombre INE.
       parameters:
         - name: codigo
           in: path
@@ -75,7 +261,7 @@ paths:
           example: '46'
       responses:
         '200':
-          description: Los municipios de la provincia, ordenados por nombre.
+          description: Los municipios de la provincia, ordenados por nombre INE.
           content:
             application/json:
               schema:
@@ -87,21 +273,108 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /api/municipios:
+    get:
+      tags: [Municipios]
+      operationId: listarMunicipiosPaginados
+      summary: Lista los municipios de toda España por páginas de 20, ordenados por nombre INE y por código.
+      description: >-
+        La búsqueda y los dos filtros se combinan: salen los municipios que cumplen todos los que se indiquen,
+        y `total` los cuenta. Si la comunidad autónoma o la provincia de un filtro no existe, responde 404 y
+        `detail` dice cuál. Si las dos existen y la provincia es de otra comunidad autónoma, o si se pide una
+        página posterior a la última, responde una página sin elementos.
+      parameters:
+        - name: busqueda
+          in: query
+          required: false
+          description: >-
+            Texto que tiene que contener el nombre en forma natural, sin distinguir mayúsculas ni acentos y con la ñ
+            como letra propia. Se busca tal cual, sin comodines. Sin él, o en blanco, no se busca por nombre.
+          schema:
+            type: string
+          example: las rozas
+        - name: comunidad
+          in: query
+          required: false
+          description: Código en el INE, de dos cifras, de la comunidad autónoma por la que se filtra.
+          schema:
+            type: string
+            pattern: '^[0-9]{2}$'
+            x-pattern-message: El código de comunidad autónoma son dos cifras
+          example: '10'
+        - name: provincia
+          in: query
+          required: false
+          description: Código en el INE, de dos cifras, de la provincia por la que se filtra.
+          schema:
+            type: string
+            pattern: '^[0-9]{2}$'
+            x-pattern-message: El código de provincia son dos cifras
+          example: '46'
+        - name: pagina
+          in: query
+          required: false
+          description: Número de la página que se pide. La primera es la 1, que es la que sale sin él.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            x-minimum-message: La primera página es la 1
+            default: 1
+      responses:
+        '200':
+          description: La página pedida, con el total de municipios que cumplen la búsqueda y los filtros.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaMunicipiosResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+    post:
+      tags: [Municipios]
+      operationId: crearMunicipio
+      summary: Crea un municipio en la provincia que dicen las dos primeras cifras de su código.
+      description: Si no existe esa provincia, responde 404 y `detail` lo dice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MunicipioAltaRequest'
+      responses:
+        '201':
+          description: Municipio creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipioCompletoResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/OperacionNoPermitida'
+
   /api/municipios/{codigo}:
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        description: Código del municipio en el INE, de cinco cifras.
+        schema:
+          type: string
+          pattern: '^[0-9]{5}$'
+          x-pattern-message: El código de municipio son cinco cifras
+        example: '46250'
     get:
       tags: [Municipios]
       operationId: buscarMunicipio
       summary: Busca un municipio y dice de qué provincia y de qué comunidad autónoma es.
-      parameters:
-        - name: codigo
-          in: path
-          required: true
-          description: Código del municipio en el INE, de cinco cifras.
-          schema:
-            type: string
-            pattern: '^[0-9]{5}$'
-            x-pattern-message: El código de municipio son cinco cifras
-          example: '46250'
       responses:
         '200':
           description: El municipio, con los códigos de su provincia y de su comunidad autónoma.
@@ -109,6 +382,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MunicipioDetalleResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    put:
+      tags: [Municipios]
+      operationId: editarMunicipio
+      summary: Cambia el nombre de un municipio y, si el cuerpo lleva un código de otra provincia, lo traslada a ella.
+      description: >-
+        El código de la ruta es el actual. Sin código en el cuerpo, o con el mismo, el municipio conserva su
+        provincia y su código. Con uno de otra provincia pasa a ella con ese código, y el anterior deja de existir.
+        Un código distinto de la misma provincia da un 422. Responde 404 si no existe el municipio o si no existe la
+        provincia de destino, y `detail` dice cuál de los dos falta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MunicipioEdicionRequest'
+      responses:
+        '200':
+          description: Municipio actualizado, con el código que le queda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipioCompletoResponse'
+        '400':
+          $ref: '#/components/responses/PeticionNoValida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/OperacionNoPermitida'
+    delete:
+      tags: [Municipios]
+      operationId: borrarMunicipio
+      summary: Borra un municipio.
+      responses:
+        '204':
+          description: Municipio borrado.
         '400':
           $ref: '#/components/responses/PeticionNoValida'
         '404':
@@ -129,11 +443,49 @@ components:
           schema:
             $ref: '#/components/schemas/Problema'
 
+    Conflicto:
+      description: Conflicto de unicidad o dependencias. `tipo` distingue el caso y las demás propiedades lo explican.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaConflicto'
+    OperacionNoPermitida:
+      description: Una regla de negocio impide la operación. `detail` dice por qué.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+
   schemas:
-    ComunidadResponse:
-      description: Una comunidad autónoma.
+    Pagina:
+      description: Formato común de los listados paginados. Cada listado concreta el tipo de sus elementos.
       type: object
-      required: [codigo, nombre]
+      required: [elementos, total, pagina, tamano]
+      properties:
+        elementos:
+          type: array
+          description: Elementos de la página solicitada, vacía si no hay resultados en esa página.
+          items: {}
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Total de elementos que cumplen los criterios de la consulta, en todas las páginas.
+        pagina:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Número de la página solicitada. La primera página es la 1.
+        tamano:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Número máximo de elementos por página.
+
+    ComunidadResponse:
+      description: Una comunidad autónoma con los recuentos de sus provincias y municipios.
+      type: object
+      required: [codigo, nombre, provincias, municipios]
       properties:
         codigo:
           type: string
@@ -141,8 +493,51 @@ components:
           example: '10'
         nombre:
           type: string
-          description: Nombre de la comunidad autónoma en el INE.
+          description: Nombre oficial de la comunidad autónoma en forma natural.
           example: Comunitat Valenciana
+        provincias:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Número de provincias de la comunidad autónoma.
+        municipios:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Número de municipios de todas sus provincias.
+
+    ComunidadAltaRequest:
+      description: Datos para crear una comunidad autónoma.
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          type: string
+          pattern: '^[0-9]{2}$'
+          x-pattern-message: El código de comunidad autónoma son dos cifras
+          example: '10'
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '.*\S.*'
+          x-pattern-message: El nombre es obligatorio
+          description: Nombre oficial en forma natural.
+          example: Comunidad de Madrid
+
+    ComunidadEdicionRequest:
+      description: Datos para editar una comunidad autónoma. Su código permanece fijo.
+      type: object
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '.*\S.*'
+          x-pattern-message: El nombre es obligatorio
+          description: Nombre oficial en forma natural.
+          example: Comunidad de Madrid
 
     ProvinciaResponse:
       description: Una provincia.
@@ -155,8 +550,88 @@ components:
           example: '46'
         nombre:
           type: string
-          description: Nombre de la provincia en el INE.
+          description: Nombre oficial de la provincia en forma natural.
           example: Valencia/València
+
+    ComunidadResumenResponse:
+      description: La comunidad autónoma a la que pertenece un territorio.
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          type: string
+          description: Código de la comunidad autónoma en el INE, de dos cifras.
+          example: '10'
+        nombre:
+          type: string
+          description: Nombre oficial de la comunidad autónoma en forma natural.
+          example: Comunitat Valenciana
+
+    ProvinciaDetalleResponse:
+      description: Una provincia, con su comunidad autónoma y el recuento de sus municipios.
+      type: object
+      required: [codigo, nombre, comunidad, municipios]
+      properties:
+        codigo:
+          type: string
+          description: Código de la provincia en el INE, de dos cifras.
+          example: '46'
+        nombre:
+          type: string
+          description: Nombre oficial de la provincia en forma natural.
+          example: Valencia/València
+        comunidad:
+          $ref: '#/components/schemas/ComunidadResumenResponse'
+        municipios:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Número de municipios de la provincia.
+
+    ProvinciaAltaRequest:
+      description: Datos para crear una provincia.
+      type: object
+      required: [codigo, nombre, comunidad]
+      properties:
+        codigo:
+          type: string
+          pattern: '^[0-9]{2}$'
+          x-pattern-message: El código de provincia son dos cifras
+          example: '46'
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '.*\S.*'
+          x-pattern-message: El nombre es obligatorio
+          description: Nombre oficial en forma natural.
+          example: Valencia/València
+        comunidad:
+          type: string
+          pattern: '^[0-9]{2}$'
+          x-pattern-message: El código de comunidad autónoma son dos cifras
+          description: Código en el INE de su comunidad autónoma, que tiene que existir.
+          example: '10'
+
+    ProvinciaEdicionRequest:
+      description: Datos para editar una provincia. Su código permanece fijo.
+      type: object
+      required: [nombre, comunidad]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '.*\S.*'
+          x-pattern-message: El nombre es obligatorio
+          description: Nombre oficial en forma natural.
+          example: Valencia/València
+        comunidad:
+          type: string
+          pattern: '^[0-9]{2}$'
+          x-pattern-message: El código de comunidad autónoma son dos cifras
+          description: Código en el INE de su comunidad autónoma, que tiene que existir.
+          example: '10'
 
     MunicipioResponse:
       description: Un municipio.
@@ -169,7 +644,7 @@ components:
           example: '46250'
         nombre:
           type: string
-          description: Nombre del municipio en el INE.
+          description: Nombre oficial del municipio en forma natural.
           example: València
 
     MunicipioDetalleResponse:
@@ -183,7 +658,7 @@ components:
           example: '46250'
         nombre:
           type: string
-          description: Nombre del municipio en el INE.
+          description: Nombre oficial del municipio en forma natural.
           example: València
         provincia:
           type: string
@@ -193,6 +668,80 @@ components:
           type: string
           description: Código de su comunidad autónoma en el INE, de dos cifras.
           example: '10'
+
+    MunicipioCompletoResponse:
+      description: Un municipio, con los códigos y los nombres de su provincia y de su comunidad autónoma.
+      type: object
+      required: [codigo, nombre, provincia, comunidad]
+      properties:
+        codigo:
+          type: string
+          description: Código del municipio en el INE, de cinco cifras. Las dos primeras son las de su provincia.
+          example: '46250'
+        nombre:
+          type: string
+          description: Nombre oficial del municipio en forma natural.
+          example: València
+        provincia:
+          $ref: '#/components/schemas/ProvinciaResponse'
+        comunidad:
+          $ref: '#/components/schemas/ComunidadResumenResponse'
+
+    PaginaMunicipiosResponse:
+      description: Una página del listado de municipios.
+      # Pagina va la última: si va delante, TypeScript no sabe el tipo de cada elemento en elementos.map().
+      allOf:
+        - type: object
+          required: [elementos]
+          properties:
+            elementos:
+              type: array
+              description: Municipios de la página solicitada, vacía si no hay resultados en esa página.
+              items:
+                $ref: '#/components/schemas/MunicipioCompletoResponse'
+        - $ref: '#/components/schemas/Pagina'
+
+    MunicipioAltaRequest:
+      description: Datos para crear un municipio. Su provincia es la de las dos primeras cifras del código.
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          type: string
+          pattern: '^[0-9]{5}$'
+          x-pattern-message: El código de municipio son cinco cifras
+          description: Código en el INE. Las dos primeras cifras son las de su provincia, que tiene que existir.
+          example: '46250'
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '.*\S.*'
+          x-pattern-message: El nombre es obligatorio
+          description: Nombre oficial en forma natural.
+          example: València
+
+    MunicipioEdicionRequest:
+      description: Datos para editar un municipio. Su código solo cambia al trasladarlo a otra provincia.
+      type: object
+      required: [nombre]
+      properties:
+        codigo:
+          type: string
+          pattern: '^[0-9]{5}$'
+          x-pattern-message: El código de municipio son cinco cifras
+          description: >-
+            Código de destino, solo para trasladar el municipio. Las dos primeras cifras son las de su nueva provincia,
+            que tiene que existir.
+          example: '46902'
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '.*\S.*'
+          x-pattern-message: El nombre es obligatorio
+          description: Nombre oficial en forma natural.
+          example: Gátova
 
     Problema:
       description: Formato de todos los errores de la API (ProblemDetail, RFC 9457).
@@ -221,3 +770,42 @@ components:
           items:
             type: string
           example: ['codigo: El código de provincia son dos cifras']
+
+    ProblemaConflicto:
+      description: Conflicto de unicidad o dependencias (HTTP 409).
+      oneOf:
+        - $ref: '#/components/schemas/ProblemaConflictoUnicidad'
+        - $ref: '#/components/schemas/ProblemaConflictoDependencias'
+
+    ProblemaConflictoUnicidad:
+      allOf:
+        - $ref: '#/components/schemas/Problema'
+        - type: object
+          required: [tipo, campo]
+          properties:
+            tipo:
+              type: string
+              enum: [unicidad]
+            campo:
+              type: string
+              enum: [codigo, nombre]
+              description: Campo cuyo valor ya está en uso.
+
+    ProblemaConflictoDependencias:
+      allOf:
+        - $ref: '#/components/schemas/Problema'
+        - type: object
+          required: [tipo, dependiente, cantidad]
+          properties:
+            tipo:
+              type: string
+              enum: [dependencias]
+            dependiente:
+              type: string
+              description: Tipo de dependiente que impide el borrado.
+              example: provincias
+            cantidad:
+              type: integer
+              format: int64
+              minimum: 1
+              description: Número de dependientes existentes.

@@ -75,6 +75,11 @@
   &__contenido {
     flex: 1;
     min-width: 0;
+
+    // Solo recibe el foco desde el código, al cambiar de página.
+    &:focus {
+      outline: none;
+    }
   }
 
   &__pie {

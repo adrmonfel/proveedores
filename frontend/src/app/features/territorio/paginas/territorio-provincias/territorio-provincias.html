@@ -1,0 +1,44 @@
+<header class="cabecera-pagina l-extremo l-extremo--acciones">
+  <div class="l-extremo__izquierda">
+    <h1>Provincias</h1>
+    <p class="cabecera-pagina__descripcion">Pulsa una provincia para editarla, o su número para ver sus municipios.</p>
+  </div>
+  <button #botonNueva class="c-boton c-boton--funcion-normal c-boton--importancia-primaria l-extremo__derecha"
+    type="button" (click)="abrir(null, botonNueva)">Nueva provincia</button>
+</header>
+
+<mf-tarjeta-tabla
+  [cargando]="cargando()"
+  [errores]="errores()"
+  [vacia]="provincias().length === 0"
+  [mensajeVacio]="mensajeVacio()"
+  [filtros]="filtros()"
+  (quitarFiltro)="quitarFiltro()"
+  (reintentar)="reintentar()"
+>
+  <ng-template>
+    <table class="c-tabla" aria-label="Provincias">
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Comunidad</th>
+          <th scope="col" class="recuento">Municipios</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (provincia of provincias(); track provincia.codigo) {
+          <tr class="c-tabla__fila--interactiva" (click)="abrir(provincia, botonNombre)">
+            <th scope="row">
+              <button #botonNombre type="button" class="c-tabla__accion"
+                (click)="$event.stopPropagation(); abrir(provincia, botonNombre)">@for (variante of variantes(provincia.nombre); track $index) {{{ variante }}<wbr />}</button>
+            </th>
+            <td>{{ provincia.comunidad.nombre }}</td>
+            <td class="recuento">
+              <mf-enlace-recuento de="municipios" [cantidad]="provincia.municipios" filtro="provincia" [territorio]="provincia" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </ng-template>
+</mf-tarjeta-tabla>

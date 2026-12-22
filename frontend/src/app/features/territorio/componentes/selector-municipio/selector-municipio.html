@@ -4,7 +4,7 @@
   </p>
 }
 <div
-  class="campos"
+  class="l-formulario"
   role="group"
   aria-label="Selección de municipio"
   [attr.aria-describedby]="descripcionId() ?? idDescripcion"
@@ -16,7 +16,7 @@
     [mostrarError]="campoConError() === 'comunidad'"
     etiqueta="Comunidad autónoma"
     placeholder="Ej. Comunitat Valenciana"
-    mensajeNoEstaEnLaLista="Elige una comunidad autónoma de la lista"
+    mensajeNoEstaEnLaLista="Elige una comunidad autónoma de la lista."
   />
   <mf-autocompletado
     [formField]="campos.provincia"
@@ -25,7 +25,7 @@
     [mostrarError]="campoConError() === 'provincia'"
     etiqueta="Provincia"
     placeholder="Ej. Valencia/València"
-    mensajeNoEstaEnLaLista="Elige una provincia de la lista"
+    mensajeNoEstaEnLaLista="Elige una provincia de la lista."
   />
   <mf-autocompletado
     [formField]="campos.municipio"
@@ -34,11 +34,11 @@
     [mostrarError]="campoConError() === 'municipio'"
     etiqueta="Municipio"
     placeholder="Ej. València"
-    mensajeNoEstaEnLaLista="Elige un municipio de la lista"
+    mensajeNoEstaEnLaLista="Elige un municipio de la lista."
   />
 </div>
 @if (cargasFallidas().length > 0) {
-  <div class="carga-fallida">
+  <div class="c-carga-fallida g--margin-top-2">
     <div role="alert">
       @for (mensaje of erroresDeCarga(); track $index) {
         <p>{{ mensaje }}</p>

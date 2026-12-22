@@ -19,6 +19,10 @@ public class MunicipioEntity {
 	@Column(nullable = false, length = 100)
 	private String nombre;
 
+	/** El mismo nombre como se escribe normalmente, para buscar. Sale siempre de `nombre`. */
+	@Column(name = "nombre_natural", nullable = false, length = 100)
+	private String nombreNatural;
+
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "provincia_codigo", nullable = false)
 	private ProvinciaEntity provincia;
@@ -27,9 +31,10 @@ public class MunicipioEntity {
 	protected MunicipioEntity() {
 	}
 
-	public MunicipioEntity(String codigo, String nombre, ProvinciaEntity provincia) {
+	public MunicipioEntity(String codigo, String nombre, String nombreNatural, ProvinciaEntity provincia) {
 		this.codigo = codigo;
 		this.nombre = nombre;
+		this.nombreNatural = nombreNatural;
 		this.provincia = provincia;
 	}
 
@@ -39,6 +44,16 @@ public class MunicipioEntity {
 
 	public String getNombre() {
 		return nombre;
+	}
+
+	public String getNombreNatural() {
+		return nombreNatural;
+	}
+
+	/** Los dos a la vez, para que no se pueda cambiar uno sin el otro. */
+	public void setNombres(String nombre, String nombreNatural) {
+		this.nombre = nombre;
+		this.nombreNatural = nombreNatural;
 	}
 
 	public ProvinciaEntity getProvincia() {

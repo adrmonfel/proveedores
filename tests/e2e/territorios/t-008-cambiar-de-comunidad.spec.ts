@@ -5,7 +5,7 @@ test('t-008-cambiar-de-comunidad', async ({ page }) => {
   const provincia = page.getByRole('combobox', { name: 'Provincia' });
   const municipio = page.getByRole('combobox', { name: 'Municipio' });
   const aceptar = page.getByRole('button', { name: 'Aceptar' });
-  const errorProvincia = page.getByText('Elige una provincia de la lista');
+  const errorProvincia = page.getByText('Elige una provincia de la lista.');
 
   await test.step('Elegir «València» y «Aceptar» → queda aceptado', async () => {
     await page.goto('/territorios');

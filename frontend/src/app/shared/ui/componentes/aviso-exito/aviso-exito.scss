@@ -1,0 +1,16 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--mf-sys-gap-3);
+  color: var(--mf-sem-color-superficie);
+  font-weight: var(--mf-sys-font-weight-6);
+  padding: var(--mf-sys-padding-2);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--mf-sys-size-6);
+  height: var(--mf-sys-size-6);
+  color: var(--mf-sem-color-exito-3);
+}

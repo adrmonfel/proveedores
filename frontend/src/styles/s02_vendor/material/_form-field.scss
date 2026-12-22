@@ -16,3 +16,10 @@ html {
     )
   );
 }
+
+// El tramo del contorno que lleva la etiqueta es recto y los de los lados tienen esquinas. Con la página escalada, como
+// en el modo dispositivo del navegador, Chrome suaviza distinto unos y otros, y bajo ese tramo asoma una rayita. Con un
+// radio inapreciable se pintan igual. Material no tiene un token para esto.
+.mat-mdc-form-field .mdc-notched-outline__notch {
+  border-radius: 0.01px;
+}

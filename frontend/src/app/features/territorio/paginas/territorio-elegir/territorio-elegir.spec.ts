@@ -1,3 +1,4 @@
+import type { Comunidad } from '../../../../api/comunidad/comunidad.model';
 import { Location } from '@angular/common';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -13,9 +14,9 @@ interface Opcion {
   nombre: string;
 }
 
-const COMUNIDADES: Opcion[] = [
-  { codigo: '10', nombre: 'Comunitat Valenciana' },
-  { codigo: '14', nombre: 'Murcia, Región de' },
+const COMUNIDADES: Comunidad[] = [
+  { codigo: '10', nombre: 'Comunitat Valenciana', provincias: 2, municipios: 4 },
+  { codigo: '14', nombre: 'Región de Murcia', provincias: 1, municipios: 2 },
 ];
 const PROVINCIAS: Record<string, Opcion[]> = {
   '10': [
@@ -202,7 +203,7 @@ describe('TerritorioElegir', () => {
 
       expect(url()).toBe('/territorios');
       expect(estado()).toMatch(TEXTO_VACIO);
-      expect(await errores()).toEqual(['Elige una comunidad autónoma de la lista']);
+      expect(await errores()).toEqual(['Elige una comunidad autónoma de la lista.']);
     });
 
     it('sin el municipio, no cambia la URL, sale el error y se conserva el aceptado', async () => {
@@ -213,20 +214,20 @@ describe('TerritorioElegir', () => {
 
       expect(url()).toBe('/territorios?municipio=46250');
       expect(estado()).toMatch(TEXTO_VALENCIA);
-      expect(await errores()).toEqual(['Elige un municipio de la lista']);
+      expect(await errores()).toEqual(['Elige un municipio de la lista.']);
     });
 
     it('al corregir la provincia tras aceptar no aparece el error de municipio hasta otro envío', async () => {
       await entrar();
       await elegirComunidad('Comunitat Valenciana', '10');
       await pulsar('Aceptar');
-      expect(await errores()).toEqual(['Elige una provincia de la lista']);
+      expect(await errores()).toEqual(['Elige una provincia de la lista.']);
 
       await elegirProvincia('Valencia/València', '46');
       expect(await errores()).toEqual([]);
 
       await pulsar('Aceptar');
-      expect(await errores()).toEqual(['Elige un municipio de la lista']);
+      expect(await errores()).toEqual(['Elige un municipio de la lista.']);
     });
 
     it('al cambiar de provincia o de comunidad después, no sale el error antes de tiempo', async () => {
@@ -236,7 +237,7 @@ describe('TerritorioElegir', () => {
       await elegirProvincia('Alicante/Alacant', '03');
       expect(await errores()).toEqual([]);
 
-      await elegirComunidad('Murcia, Región de', '14');
+      await elegirComunidad('Región de Murcia', '14');
       await responderMunicipios('30');
       expect(await errores()).toEqual([]);
     });
@@ -287,7 +288,7 @@ describe('TerritorioElegir', () => {
       await elegirComunidad('Comunitat Valenciana', '10');
       await elegirProvincia('Alicante/Alacant', '03');
       await pulsar('Aceptar');
-      expect(await errores()).toEqual(['Elige un municipio de la lista']);
+      expect(await errores()).toEqual(['Elige un municipio de la lista.']);
 
       await pulsar('Cancelar');
 
@@ -312,10 +313,10 @@ describe('TerritorioElegir', () => {
 
     it('vuelve a lo último aceptado también desde otra comunidad, sin buscarlo otra vez', async () => {
       await entrarConMunicipio('46250', '10');
-      await elegirComunidad('Murcia, Región de', '14');
+      await elegirComunidad('Región de Murcia', '14');
       await responderMunicipios('30');
       await elegirMunicipio('Yecla');
-      expect(await textos()).toEqual(['Murcia, Región de', 'Murcia', 'Yecla']);
+      expect(await textos()).toEqual(['Región de Murcia', 'Murcia', 'Yecla']);
 
       pulsarSinEsperar('Cancelar');
       await responderProvincias('10');
@@ -342,7 +343,7 @@ describe('TerritorioElegir', () => {
 
     it('con un municipio aceptado, y después Cancelar no lo recupera', async () => {
       await entrarConMunicipio('46250', '10');
-      await elegirComunidad('Murcia, Región de', '14');
+      await elegirComunidad('Región de Murcia', '14');
       await responderMunicipios('30');
 
       await pulsar('Limpiar');
@@ -367,7 +368,7 @@ describe('TerritorioElegir', () => {
       await elegirComunidad('Comunitat Valenciana', '10');
       await elegirProvincia('Alicante/Alacant', '03');
       await pulsar('Aceptar');
-      expect(await errores()).toEqual(['Elige un municipio de la lista']);
+      expect(await errores()).toEqual(['Elige un municipio de la lista.']);
 
       await pulsar('Limpiar');
 
@@ -386,7 +387,7 @@ describe('TerritorioElegir', () => {
 
     it('en Murcia, donde la provincia se elige sola', async () => {
       await entrar();
-      await elegirComunidad('Murcia, Región de', '14');
+      await elegirComunidad('Región de Murcia', '14');
       await responderMunicipios('30');
       await elegirMunicipio('Yecla');
       await pulsar('Aceptar');
@@ -447,11 +448,11 @@ describe('TerritorioElegir', () => {
   });
 
   describe('el texto del municipio elegido', () => {
-    it('escribe en orden natural los nombres con coma, y el campo los deja como el INE', async () => {
+    it('muestra el nombre natural recibido tanto en el campo como en el resultado', async () => {
       await entrarConMunicipio('30043', '14');
 
       expect(estado()).toMatch(/^Municipio elegido\s*Yecla\s*Murcia · Región de Murcia$/);
-      expect(await comunidad.getValue()).toBe('Murcia, Región de');
+      expect(await comunidad.getValue()).toBe('Región de Murcia');
     });
 
     it('si falla la lista de comunidades, sale sin la comunidad y se completa al reintentar', async () => {

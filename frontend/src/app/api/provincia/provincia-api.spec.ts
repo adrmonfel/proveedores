@@ -1,9 +1,11 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
 import { mensajesError } from '../api';
 import { ProvinciaApi } from './provincia-api';
-import type { Provincia } from './provincia.model';
+import type { ProblemaConflicto } from '../views/problema.model';
+import type { Provincia, ProvinciaDetalle } from './provincia.model';
 
 describe('ProvinciaApi', () => {
   const URL = '/api/comunidades/10/provincias';
@@ -86,7 +88,7 @@ describe('ProvinciaApi', () => {
 
     expect(recurso.hasValue()).toBe(false);
     expect(() => recurso.value()).toThrow();
-    expect(mensajesError(recurso.error())).toEqual(['No se ha podido conectar con el servidor']);
+    expect(mensajesError(recurso.error())).toEqual(['No se ha podido conectar con el servidor.']);
 
     recurso.reload();
     TestBed.tick();
@@ -95,5 +97,84 @@ describe('ProvinciaApi', () => {
 
     expect(recurso.error()).toBeUndefined();
     expect(recurso.value()).toEqual(PROVINCIAS);
+  });
+
+  describe('el listado global y las mutaciones', () => {
+    const LISTADO = '/api/provincias';
+    const COMUNITAT = { codigo: '10', nombre: 'Comunitat Valenciana' };
+    const DETALLES: ProvinciaDetalle[] = [
+      { codigo: '30', nombre: 'Murcia', comunidad: { codigo: '14', nombre: 'Región de Murcia' }, municipios: 45 },
+      { codigo: '46', nombre: 'Valencia/València', comunidad: COMUNITAT, municipios: 266 },
+    ];
+
+    it('sin comunidad pide todas y al cambiar el filtro las de esa comunidad', async () => {
+      const api = TestBed.inject(ProvinciaApi);
+      const comunidad = signal('');
+      const recurso = TestBed.runInInjectionContext(() => api.getProvinciasConRecuento(comunidad));
+      TestBed.tick();
+      http.expectOne({ method: 'GET', url: LISTADO }).flush(DETALLES);
+      await esperarRespuesta();
+      expect(recurso.value()).toEqual(DETALLES);
+
+      comunidad.set('10');
+      TestBed.tick();
+      http.expectOne({ method: 'GET', url: `${LISTADO}?comunidad=10` }).flush([DETALLES[1]]);
+      await esperarRespuesta();
+      expect(recurso.value()).toEqual([DETALLES[1]]);
+
+      comunidad.set('');
+      TestBed.tick();
+      http.expectOne({ method: 'GET', url: LISTADO }).flush(DETALLES);
+      await esperarRespuesta();
+      expect(recurso.value()).toEqual(DETALLES);
+    });
+
+    it('si se le dice cuándo hacen falta, no las pide hasta entonces', async () => {
+      const hacenFalta = signal(false);
+      const api = TestBed.inject(ProvinciaApi);
+      const recurso = TestBed.runInInjectionContext(() => api.getProvinciasConRecuento(signal(''), hacenFalta));
+      TestBed.tick();
+      http.expectNone(LISTADO);
+      expect(recurso.isLoading()).toBe(false);
+
+      hacenFalta.set(true);
+      TestBed.tick();
+      http.expectOne({ method: 'GET', url: LISTADO }).flush(DETALLES);
+      await esperarRespuesta();
+      expect(recurso.value()).toEqual(DETALLES);
+    });
+
+    it('crea y edita con los códigos de texto', async () => {
+      const api = TestBed.inject(ProvinciaApi);
+      const datos = { codigo: '00', nombre: 'La Peña', comunidad: '10' };
+      const creada: ProvinciaDetalle = { codigo: '00', nombre: 'La Peña', comunidad: COMUNITAT, municipios: 0 };
+      const alta = firstValueFrom(api.crearProvincia(datos));
+      const post = http.expectOne({ method: 'POST', url: LISTADO });
+      expect(post.request.body).toEqual(datos);
+      post.flush(creada, { status: 201, statusText: 'Created' });
+      expect(await alta).toEqual(creada);
+
+      const edicion = { nombre: 'La Pena', comunidad: '14' };
+      const editada = { ...creada, nombre: 'La Pena', comunidad: DETALLES[0].comunidad };
+      const cambio = firstValueFrom(api.editarProvincia('00', edicion));
+      const put = http.expectOne({ method: 'PUT', url: `${LISTADO}/00` });
+      expect(put.request.body).toEqual(edicion);
+      put.flush(editada);
+      expect(await cambio).toEqual(editada);
+    });
+
+    it('borra por el código y propaga el conflicto de dependencias', async () => {
+      const api = TestBed.inject(ProvinciaApi);
+      const baja = firstValueFrom(api.borrarProvincia('00'));
+      http.expectOne({ method: 'DELETE', url: `${LISTADO}/00` }).flush(null, { status: 204, statusText: 'No Content' });
+      await baja;
+
+      const bloqueada = firstValueFrom(api.borrarProvincia('46'));
+      const error: ProblemaConflicto = {
+        title: 'Conflicto', status: 409, tipo: 'dependencias', dependiente: 'municipios', cantidad: 266,
+      };
+      http.expectOne({ method: 'DELETE', url: `${LISTADO}/46` }).flush(error, { status: 409, statusText: 'Conflict' });
+      await expect(bloqueada).rejects.toMatchObject({ status: 409, error });
+    });
   });
 });

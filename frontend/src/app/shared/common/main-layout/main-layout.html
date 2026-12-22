@@ -5,10 +5,52 @@
       <h2 id="navegacion-titulo">Territorios</h2>
       <a
         class="marco__enlace"
+        routerLink="/territorios/comunidades"
+        routerLinkActive="marco__enlace--activo"
+        [routerLinkActiveOptions]="coincidenciaRuta"
+        ariaCurrentWhenActive="page"
+      >
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" />
+          <path d="M9 3v15M15 6v15" />
+        </svg>
+        Comunidades autónomas
+      </a>
+      <a
+        class="marco__enlace"
+        routerLink="/territorios/provincias"
+        routerLinkActive="marco__enlace--activo"
+        [routerLinkActiveOptions]="coincidenciaRuta"
+        ariaCurrentWhenActive="page"
+      >
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+          <path d="m3 12.5 9 5 9-5" />
+          <path d="m3 17 9 5 9-5" />
+        </svg>
+        Provincias
+      </a>
+      <a
+        class="marco__enlace"
+        routerLink="/territorios/municipios"
+        routerLinkActive="marco__enlace--activo"
+        [routerLinkActiveOptions]="coincidenciaRuta"
+        ariaCurrentWhenActive="page"
+      >
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18" />
+          <path d="M5 21V8l5-4 5 4v13" />
+          <path d="M15 12h4v9" />
+          <path d="M10 21v-4M10 10v2" />
+        </svg>
+        Municipios
+      </a>
+      <a
+        class="marco__enlace"
         routerLink="/territorios"
         routerLinkActive="marco__enlace--activo"
         [routerLinkActiveOptions]="coincidenciaRuta"
-        queryParamsHandling="preserve"
+        [queryParams]="parametrosSelector()"
         ariaCurrentWhenActive="page"
       >
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -18,9 +60,9 @@
         Elegir municipio
       </a>
     </nav>
-    <main class="marco__contenido">
+    <main #contenido class="marco__contenido" tabindex="-1">
       <div class="l-contenido">
-        <router-outlet />
+        <router-outlet (activate)="recuperarFoco()" />
       </div>
     </main>
   </div>

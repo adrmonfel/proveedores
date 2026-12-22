@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import es.mestral.proveedores.territorios.internal.domain.model.Comunidad;
+import es.mestral.proveedores.territorios.internal.domain.model.ComunidadConRecuentos;
 import es.mestral.proveedores.territorios.internal.domain.service.ComunidadService;
 
 @Component
@@ -16,8 +16,8 @@ public class ListarComunidadesUseCase {
 		this.comunidadService = comunidadService;
 	}
 
-	/** Todas, ordenadas por nombre. */
-	public List<Comunidad> ejecutar() {
+	/** Todas, ordenadas por nombre INE. */
+	public List<ComunidadConRecuentos> ejecutar() {
 		return comunidadService.listar();
 	}
 

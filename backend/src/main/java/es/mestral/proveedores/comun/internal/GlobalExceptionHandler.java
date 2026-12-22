@@ -23,6 +23,8 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import es.mestral.proveedores.comun.BusinessException;
+import es.mestral.proveedores.comun.ConflictoDependenciasException;
+import es.mestral.proveedores.comun.ConflictoUnicidadException;
 import es.mestral.proveedores.comun.ResourceNotFoundException;
 
 /** El único sitio donde las excepciones se convierten en respuestas de error, siempre con ProblemDetail. */
@@ -40,6 +42,23 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail problema = crearProblema(HttpStatus.UNPROCESSABLE_CONTENT, "Operación no permitida",
 				ex.getMessage());
 		return handleExceptionInternal(ex, problema, new HttpHeaders(), HttpStatus.UNPROCESSABLE_CONTENT, request);
+	}
+
+	@ExceptionHandler
+	ResponseEntity<Object> handleConflictoUnicidad(ConflictoUnicidadException ex, WebRequest request) {
+		ProblemDetail problema = crearProblema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage());
+		problema.setProperty("tipo", "unicidad");
+		problema.setProperty("campo", ex.getCampo());
+		return handleExceptionInternal(ex, problema, new HttpHeaders(), HttpStatus.CONFLICT, request);
+	}
+
+	@ExceptionHandler
+	ResponseEntity<Object> handleConflictoDependencias(ConflictoDependenciasException ex, WebRequest request) {
+		ProblemDetail problema = crearProblema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage());
+		problema.setProperty("tipo", "dependencias");
+		problema.setProperty("dependiente", ex.getDependiente());
+		problema.setProperty("cantidad", ex.getCantidad());
+		return handleExceptionInternal(ex, problema, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 
 	@Override

@@ -13,10 +13,10 @@ test('t-007-comunidad-de-una-provincia', async ({ page }) => {
     await expect(municipio).toHaveValue('');
   });
 
-  await test.step('Elegir «Murcia, Región de» → la provincia se elige sola y falta el municipio', async () => {
-    await comunidad.fill('murcia');
-    await page.getByRole('option', { name: 'Murcia, Región de', exact: true }).click();
-    await expect(comunidad).toHaveValue('Murcia, Región de');
+  await test.step('Elegir «Región de Murcia» → la provincia se elige sola y falta el municipio', async () => {
+    await comunidad.fill('region de murcia');
+    await page.getByRole('option', { name: 'Región de Murcia', exact: true }).click();
+    await expect(comunidad).toHaveValue('Región de Murcia');
     await expect(provincia).toHaveValue('Murcia');
     await expect(municipio).toBeEnabled();
     await expect(municipio).toHaveValue('');
@@ -33,7 +33,7 @@ test('t-007-comunidad-de-una-provincia', async ({ page }) => {
   await test.step('Recargar la página → siguen elegidos los tres', async () => {
     await page.reload();
     await expect(page).toHaveURL('/territorios?municipio=30043');
-    await expect(comunidad).toHaveValue('Murcia, Región de');
+    await expect(comunidad).toHaveValue('Región de Murcia');
     await expect(provincia).toHaveValue('Murcia');
     await expect(municipio).toHaveValue('Yecla');
     await expect(estado).toHaveText(/^Municipio elegido\s*Yecla\s*Murcia · Región de Murcia$/);

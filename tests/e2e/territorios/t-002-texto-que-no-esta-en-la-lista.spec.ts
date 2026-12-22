@@ -5,9 +5,9 @@ test('t-002-texto-que-no-esta-en-la-lista', async ({ page }) => {
   const provincia = page.getByRole('combobox', { name: 'Provincia' });
   const municipio = page.getByRole('combobox', { name: 'Municipio' });
   const aceptar = page.getByRole('button', { name: 'Aceptar' });
-  const errorComunidad = page.getByText('Elige una comunidad autónoma de la lista');
-  const errorProvincia = page.getByText('Elige una provincia de la lista');
-  const errorMunicipio = page.getByText('Elige un municipio de la lista');
+  const errorComunidad = page.getByText('Elige una comunidad autónoma de la lista.');
+  const errorProvincia = page.getByText('Elige una provincia de la lista.');
+  const errorMunicipio = page.getByText('Elige un municipio de la lista.');
 
   await test.step('Abrir la página → «Comunidad autónoma» está vacío y sin errores', async () => {
     await page.goto('/territorios');

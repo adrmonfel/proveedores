@@ -1,0 +1,14 @@
+// Un dato que no se puede cambiar, dentro de un formulario: un dl con su rótulo y su valor.
+.c-dato-fijo {
+  margin: 0;
+
+  dt {
+    color: var(--mf-sem-color-texto-secundario);
+    font-size: var(--mf-sys-font-size-3);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: var(--mf-sys-font-weight-6);
+  }
+}

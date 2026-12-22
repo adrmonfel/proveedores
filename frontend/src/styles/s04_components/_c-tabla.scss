@@ -1,0 +1,91 @@
+@use 'sass:map';
+@use '../s01_utilities/variables';
+
+.c-tabla {
+  --mf-tabla-padding-horizontal: var(--mf-sys-padding-4);
+
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--mf-sem-color-texto-secundario);
+  font-size: var(--mf-sys-font-size-3);
+  text-align: left;
+
+  th,
+  td {
+    padding: var(--mf-sys-padding-3) var(--mf-tabla-padding-horizontal);
+    text-align: inherit;
+    vertical-align: middle;
+    // Con anywhere, la columna se estrecharía por debajo de la palabra más larga y la partiría.
+    overflow-wrap: break-word;
+  }
+
+  thead th {
+    font-weight: var(--mf-sys-font-weight-6);
+    background: var(--mf-sem-color-superficie-baja);
+  }
+
+  tbody tr:not(:last-child) {
+    border-bottom: var(--mf-sem-border-width) solid var(--mf-sem-color-superficie-media);
+  }
+}
+
+.c-tabla__nombre,
+.c-tabla__accion {
+  color: var(--mf-sem-color-texto);
+  font-weight: var(--mf-sys-font-weight-5);
+  font-size: var(--mf-sem-font-size);
+  text-align: left;
+}
+
+.c-tabla__fila--interactiva {
+  cursor: pointer;
+
+  // Solo con foco de teclado: al cerrar un diálogo con el ratón, el foco vuelve al botón de la fila.
+  &:hover,
+  &:has(:focus-visible) {
+    background: var(--mf-sem-color-superficie-media);
+  }
+}
+
+.c-tabla__accion,
+.c-tabla__enlace {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: var(--mf-sys-border-width-2) solid var(--mf-sem-color-foco);
+    outline-offset: var(--mf-sys-size-2);
+    border-radius: var(--mf-sem-border-radius);
+  }
+}
+
+.c-tabla__enlace {
+  color: var(--mf-sem-color-texto);
+  font-size: inherit;
+  font-weight: var(--mf-sys-font-weight-6);
+  text-decoration: underline;
+}
+
+@media (width < map.get(variables.$breakpoints, 'desktop')) {
+  .c-tabla {
+    --mf-tabla-padding-horizontal: var(--mf-sys-padding-2);
+  }
+}
+
+// Una columna de la que se puede prescindir cuando no hay sitio. Va en su encabezado y en sus celdas.
+@media (width < map.get(variables.$breakpoints, 'tablet')) {
+  .c-tabla {
+    --mf-tabla-padding-horizontal: var(--mf-sys-padding-1);
+  }
+
+  .c-tabla__columna--prescindible {
+    display: none;
+  }
+}

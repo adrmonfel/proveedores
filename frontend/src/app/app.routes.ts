@@ -7,7 +7,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./shared/common/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'territorios' },
+      { path: '', pathMatch: 'full', redirectTo: 'territorios/comunidades' },
       {
         path: 'territorios',
         loadChildren: () =>

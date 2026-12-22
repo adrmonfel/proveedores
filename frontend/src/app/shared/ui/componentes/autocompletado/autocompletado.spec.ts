@@ -107,6 +107,22 @@ describe('Autocompletado', () => {
       expect(await nombres()).toEqual(['Marrón claro']);
     });
 
+    it('encuentra artículos y variantes naturales y respeta el orden recibido', async () => {
+      await crear({ opciones: [
+        { codigo: '03', nombre: "l'Alfàs del Pi" },
+        { codigo: '28', nombre: 'Las Rozas de Madrid' },
+        { codigo: '46', nombre: 'Valencia/València' },
+      ] });
+      await campo.focus();
+      expect(await nombres()).toEqual(["l'Alfàs del Pi", 'Las Rozas de Madrid', 'Valencia/València']);
+      await escribir('las rozas');
+      expect(await nombres()).toEqual(['Las Rozas de Madrid']);
+      await escribir('valencia');
+      expect(await nombres()).toEqual(['Valencia/València']);
+      await escribir("l'alfas");
+      expect(await nombres()).toEqual(["l'Alfàs del Pi"]);
+    });
+
     it('ignora las tildes, pero no la ñ: es una letra propia', async () => {
       const lugares: Opcion[] = [
         { codigo: '01', nombre: 'Ávila' },
@@ -130,6 +146,22 @@ describe('Autocompletado', () => {
       await escribir('pena');
       // Sin ninguna opción que encaje, el panel se cierra.
       expect(await campo.isOpen()).toBe(false);
+    });
+
+    it.each(['pen', 'PEN', 'Pén'])('un texto acabado en n no encuentra la ñ: %s', async (texto) => {
+      await crear({ opciones: [
+        { codigo: '01', nombre: 'Peña' },
+        { codigo: '02', nombre: 'PEÑA' },
+        { codigo: '03', nombre: 'Penàguila' },
+      ] });
+      await escribir(texto);
+      expect(await nombres()).toEqual(['Penàguila']);
+    });
+
+    it('encuentra la ñ aunque la virgulilla llegue como un carácter aparte', async () => {
+      await crear({ opciones: [{ codigo: '01', nombre: 'Peña' }, { codigo: '02', nombre: 'Pena' }] });
+      await escribir('pen\u0303');
+      expect(await nombres()).toEqual(['Peña']);
     });
 
     it('con algo elegido vuelve a salir entera, con su opción marcada', async () => {
